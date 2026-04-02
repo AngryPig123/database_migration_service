@@ -1,7 +1,10 @@
 package com.dms.interfaceweb.review;
 
+import com.dms.domain.access.service.AccessControlService;
+import com.dms.domain.change.entity.ChangeRequestStatus;
 import com.dms.domain.change.service.ChangeRequestQueryService;
 import com.dms.interfaceweb.mapper.WebViewMapper;
+import java.util.EnumSet;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,11 +17,14 @@ public class ReviewController {
 
     private final ChangeRequestQueryService changeRequestQueryService;
     private final WebViewMapper webViewMapper;
+    private final AccessControlService accessControlService;
 
     public ReviewController(ChangeRequestQueryService changeRequestQueryService,
-                            WebViewMapper webViewMapper) {
+                            WebViewMapper webViewMapper,
+                            AccessControlService accessControlService) {
         this.changeRequestQueryService = changeRequestQueryService;
         this.webViewMapper = webViewMapper;
+        this.accessControlService = accessControlService;
     }
 
     @GetMapping("/pending")
@@ -26,8 +32,24 @@ public class ReviewController {
         model.addAttribute("pageTitle", "Reviews");
         model.addAttribute("activeMenu", "reviews");
         model.addAttribute("changeRequests", changeRequestQueryService.findAll().stream()
+                .filter(changeRequest -> changeRequest.getStatus() != ChangeRequestStatus.DRAFT
+                        && changeRequest.getStatus() != ChangeRequestStatus.CANCELLED)
+                .filter(changeRequest -> accessControlService.isAdmin()
+                        || accessControlService.hasEnvironmentReadAccess(changeRequest.getEnvironment().getId()))
                 .map(webViewMapper::toChangeRequestView)
                 .toList());
+        model.addAttribute("reviewStatuses", EnumSet.of(
+                ChangeRequestStatus.REQUESTED,
+                ChangeRequestStatus.IN_REVIEW,
+                ChangeRequestStatus.CHANGES_REQUESTED,
+                ChangeRequestStatus.REVIEWED,
+                ChangeRequestStatus.APPROVED,
+                ChangeRequestStatus.REJECTED,
+                ChangeRequestStatus.GENERATED,
+                ChangeRequestStatus.APPLIED,
+                ChangeRequestStatus.FAILED
+        ));
+        model.addAttribute("reviewListApiUrl", "/api/reviews");
         return "review/pending";
     }
 
@@ -35,9 +57,8 @@ public class ReviewController {
     public String detail(@PathVariable Long changeRequestId, Model model) {
         model.addAttribute("pageTitle", "Review Detail");
         model.addAttribute("activeMenu", "reviews");
-        model.addAttribute("changeRequest", webViewMapper.toChangeRequestView(
-                changeRequestQueryService.findById(changeRequestId)
-        ));
+        model.addAttribute("changeRequestId", changeRequestId);
+        model.addAttribute("reviewDetailApiUrl", "/api/reviews/" + changeRequestId);
         return "review/detail";
     }
 }

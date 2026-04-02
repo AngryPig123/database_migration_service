@@ -1,25 +1,115 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
 <body class="app-shell">
 <div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
 <div class="app-main">
     <div th:replace="~{fragments/header :: header}"></div>
     <main class="app-content">
-        <section class="page-header"><h1>Migration</h1></section>
+        <section class="page-header page-intro">
+            <h1>Migrations</h1>
+            <p>Generate and execute Flyway migrations for approved requests, then track execution state.</p>
+        </section>
+
+        <div class="alert alert--danger is-hidden js-migration-global-error"></div>
+        <div class="alert alert--success is-hidden js-migration-global-success"></div>
+
+        <section class="panel js-migration-page" th:attr="data-can-execute=${canExecuteMigrations}">
+            <div class="panel-header">
+                <div>
+                    <h2>Execution Candidates</h2>
+                    <p class="panel-caption">APPROVED requests create a migration file during execution and then run through Flyway.</p>
+                </div>
+            </div>
+            <div class="scroll-panel">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Request No</th>
+                        <th>Project / Environment</th>
+                        <th>Title</th>
+                        <th>Request Status</th>
+                        <th>Execute</th>
+                        <th>Execution Status</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(candidateRequests)}">
+                        <td colspan="6" class="empty-cell">No executable change requests are available.</td>
+                    </tr>
+                    <tr th:each="request : ${candidateRequests}"
+                        th:attr="data-change-request-id=${request.id},
+                                 data-status-url=@{|/api/migrations/change-requests/${request.id}/status|},
+                                 data-execute-url=@{|/api/migrations/change-requests/${request.id}/execute|}">
+                        <td>
+                            <strong th:text="${request.requestNo}">CR-1</strong>
+                            <div class="table-muted" th:text="${request.updatedAtDisplay}">2026-04-02 10:00</div>
+                        </td>
+                        <td>
+                            <div th:text="${request.projectName}">Project</div>
+                            <div class="table-muted" th:text="${request.environmentName}">Environment</div>
+                        </td>
+                        <td th:text="${request.title}">Title</td>
+                        <td class="js-request-status-cell">
+                            <span class="badge"
+                                  th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.status.name(), '_', '-'))}"
+                                  th:text="${request.status}">APPROVED</span>
+                        </td>
+                        <td>
+                            <button type="button"
+                                    class="button button--small js-execute-migration"
+                                    th:disabled="${!canExecuteMigrations or request.status == T(com.dms.domain.change.entity.ChangeRequestStatus).APPLIED}">
+                                Execute
+                            </button>
+                        </td>
+                        <td>
+                            <div class="js-migration-status-box inline-message">Loading status...</div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <section class="panel">
-            <table class="data-table">
-                <thead><tr><th>Version</th><th>파일명</th><th>상세</th></tr></thead>
-                <tbody>
-                <tr th:each="migration : ${migrations}">
-                    <td th:text="${migration.flywayVersion}">V1</td>
-                    <td th:text="${migration.fileName}">file.sql</td>
-                    <td><a th:href="@{|/migrations/${migration.id}|}">보기</a></td>
-                </tr>
-                </tbody>
-            </table>
+            <div class="panel-header">
+                <div>
+                    <h2>Generated Migrations</h2>
+                    <p class="panel-caption">Review generated Flyway files and their metadata.</p>
+                </div>
+            </div>
+            <div class="scroll-panel">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Version</th>
+                        <th>File Name</th>
+                        <th>Generated Status</th>
+                        <th>Generated By</th>
+                        <th>Detail</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(migrations)}">
+                        <td colspan="5" class="empty-cell">No migration files have been generated yet.</td>
+                    </tr>
+                    <tr th:each="migration : ${migrations}">
+                        <td th:text="${migration.flywayVersion}">V1</td>
+                        <td th:text="${migration.fileName}">file.sql</td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(migration.generatedStatus, '_', '-'))}"
+                                  th:text="${migration.generatedStatus}">GENERATED</span>
+                        </td>
+                        <td th:text="${migration.generatedBy}">system</td>
+                        <td><a class="button button--small button--ghost" th:href="@{|/migrations/${migration.id}|}">Open</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
     </main>
 </div>
+<script defer th:src="@{/js/migrations.js}"></script>
 </body>
 </html>

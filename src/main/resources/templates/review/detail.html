@@ -1,17 +1,84 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
 <body class="app-shell">
 <div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
 <div class="app-main">
     <div th:replace="~{fragments/header :: header}"></div>
     <main class="app-content">
-        <section class="page-header"><h1>리뷰 처리</h1></section>
-        <section class="panel">
-            <h2 th:text="${changeRequest.requestNo}">CR-1</h2>
-            <pre class="sql-box" th:text="${changeRequest.currentSql}">SQL</pre>
+        <section class="page-header page-intro">
+            <h1>Review Detail</h1>
+            <p>See the request summary, SQL content, validation result, and the full review timeline.</p>
+        </section>
+
+        <div class="alert alert--danger is-hidden js-review-error"></div>
+
+        <section class="panel stack js-review-detail-root"
+                 th:attr="data-detail-url=${reviewDetailApiUrl},data-change-request-id=${changeRequestId}">
+            <div class="toolbar">
+                <div>
+                    <h2 class="js-review-title">Loading review detail</h2>
+                    <p class="panel-caption js-review-subtitle">Please wait while the request detail is loaded.</p>
+                </div>
+                <a class="button button--ghost" th:href="@{/reviews/pending}">Back to list</a>
+            </div>
+
+            <dl class="meta-list js-review-meta">
+                <div class="meta-item"><dt>Request No</dt><dd class="js-meta-request-no">-</dd></div>
+                <div class="meta-item"><dt>Status</dt><dd class="js-meta-status">-</dd></div>
+                <div class="meta-item"><dt>Project</dt><dd class="js-meta-project">-</dd></div>
+                <div class="meta-item"><dt>Environment</dt><dd class="js-meta-environment">-</dd></div>
+                <div class="meta-item"><dt>Requester</dt><dd class="js-meta-requester">-</dd></div>
+                <div class="meta-item"><dt>Validation</dt><dd class="js-meta-validation">-</dd></div>
+            </dl>
+
+            <section>
+                <div class="panel-header">
+                    <div>
+                        <h3>SQL Content</h3>
+                        <p class="panel-caption">This section shows the latest SQL revision stored for the request.</p>
+                    </div>
+                </div>
+                <pre class="code-panel js-review-sql">--</pre>
+            </section>
+
+            <section>
+                <div class="panel-header">
+                    <div>
+                        <h3>Request Notes</h3>
+                        <p class="panel-caption">Check description, impact summary, rollback plan, and ticket reference.</p>
+                    </div>
+                </div>
+                <div class="stack">
+                    <div><strong>Description</strong><div class="js-review-description">-</div></div>
+                    <div><strong>Impact Summary</strong><div class="js-review-impact">-</div></div>
+                    <div><strong>Rollback Plan</strong><div class="js-review-rollback">-</div></div>
+                    <div><strong>Ticket Ref</strong><div class="js-review-ticket">-</div></div>
+                </div>
+            </section>
+
+            <section>
+                <div class="panel-header">
+                    <div>
+                        <h3>Review Timeline</h3>
+                        <p class="panel-caption">Review events are shown in chronological order.</p>
+                    </div>
+                </div>
+                <div class="timeline js-review-history"></div>
+            </section>
+
+            <section>
+                <div class="panel-header">
+                    <div>
+                        <h3>Approval Timeline</h3>
+                        <p class="panel-caption">Approval and rejection decisions with reasons are listed here.</p>
+                    </div>
+                </div>
+                <div class="timeline js-approval-history"></div>
+            </section>
         </section>
     </main>
 </div>
+<script defer th:src="@{/js/reviews.js}"></script>
 </body>
 </html>

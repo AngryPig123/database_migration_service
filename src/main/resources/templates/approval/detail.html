@@ -1,18 +1,72 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
 <body class="app-shell">
 <div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
 <div class="app-main">
     <div th:replace="~{fragments/header :: header}"></div>
     <main class="app-content">
-        <section class="page-header"><h1>승인 처리</h1></section>
-        <section class="panel">
-            <div class="alert alert--warning">요청자 본인은 승인할 수 없도록 서버 정책이 적용됩니다.</div>
-            <h2 th:text="${changeRequest.requestNo}">CR-1</h2>
-            <pre class="sql-box" th:text="${changeRequest.currentSql}">SQL</pre>
+        <section class="page-header page-intro">
+            <h1>Approval Detail</h1>
+            <p>Inspect the request before approval and complete the final decision here.</p>
+        </section>
+
+        <div class="alert alert--warning" th:if="${!canApprove}">This account can view approval detail but cannot approve or reject.</div>
+
+        <section class="panel js-approval-detail-root"
+                 th:attr="data-review-url=@{|/api/reviews/${changeRequestId}|},
+                          data-approve-url=@{|/api/approvals/${changeRequestId}/approve|},
+                          data-reject-url=@{|/api/approvals/${changeRequestId}/reject|},
+                          data-can-approve=${canApprove}">
+            <div class="toolbar">
+                <div>
+                    <h2 class="js-approval-title">Loading approval detail</h2>
+                    <p class="panel-caption js-approval-subtitle">The request detail is being loaded for final review.</p>
+                </div>
+                <div class="toolbar__actions">
+                    <a class="button button--ghost" th:href="@{/approvals/pending}">Back to list</a>
+                    <button type="button" class="button button--success js-approval-detail-approve" th:disabled="${!canApprove}">Approve</button>
+                    <button type="button" class="button button--danger js-approval-detail-reject" th:disabled="${!canApprove}">Reject</button>
+                </div>
+            </div>
+            <div class="alert alert--danger is-hidden js-approval-detail-error"></div>
+            <div class="alert alert--success is-hidden js-approval-detail-success"></div>
+            <dl class="meta-list">
+                <div class="meta-item"><dt>Request No</dt><dd class="js-meta-request-no">-</dd></div>
+                <div class="meta-item"><dt>Status</dt><dd class="js-meta-status">-</dd></div>
+                <div class="meta-item"><dt>Project</dt><dd class="js-meta-project">-</dd></div>
+                <div class="meta-item"><dt>Environment</dt><dd class="js-meta-environment">-</dd></div>
+                <div class="meta-item"><dt>Requester</dt><dd class="js-meta-requester">-</dd></div>
+                <div class="meta-item"><dt>Validation</dt><dd class="js-meta-validation">-</dd></div>
+            </dl>
+            <pre class="code-panel js-approval-sql">--</pre>
         </section>
     </main>
 </div>
+<div class="modal is-hidden js-reject-modal">
+    <div class="modal__dialog">
+        <div class="modal__header"><h3>Reject Request</h3></div>
+        <form class="js-reject-form">
+            <div class="modal__body stack">
+                <div class="form-field">
+                    <label for="approvalRejectComment">Comment</label>
+                    <textarea id="approvalRejectComment" name="comment" class="input input--textarea" maxlength="500"></textarea>
+                    <p class="field-error" data-field-error="comment"></p>
+                </div>
+                <div class="form-field">
+                    <label for="approvalRejectReason">Reject Reason</label>
+                    <textarea id="approvalRejectReason" name="reason" class="input input--textarea" maxlength="1000"></textarea>
+                    <p class="field-error" data-field-error="reason"></p>
+                </div>
+                <div class="alert alert--danger is-hidden js-reject-global-error"></div>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="button button--ghost js-modal-cancel">Cancel</button>
+                <button type="submit" class="button button--danger js-modal-submit" data-loading-text="Rejecting...">Reject</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script defer th:src="@{/js/approvals.js}"></script>
 </body>
 </html>

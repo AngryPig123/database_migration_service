@@ -1,25 +1,121 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
 <body class="app-shell">
 <div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
 <div class="app-main">
     <div th:replace="~{fragments/header :: header}"></div>
     <main class="app-content">
-        <section class="page-header"><h1>실행 이력</h1></section>
+        <section class="page-header page-intro">
+            <h1>Executions</h1>
+            <p>Filter execution results by project, environment, status, and period, then inspect errors and trends.</p>
+        </section>
+
         <section class="panel">
-            <table class="data-table">
-                <thead><tr><th>Status</th><th>Version</th><th>실행자</th></tr></thead>
-                <tbody>
-                <tr th:each="execution : ${executions}">
-                    <td th:text="${execution.executionStatus}">PENDING</td>
-                    <td th:text="${execution.flywayVersion}">V1</td>
-                    <td th:text="${execution.executedBy}">system</td>
-                </tr>
-                </tbody>
-            </table>
+            <div class="panel-header">
+                <div>
+                    <h2>Execution Filters</h2>
+                    <p class="panel-caption">Filter by project, environment, status, and date range.</p>
+                </div>
+            </div>
+            <form class="form-grid form-grid--4 js-execution-filter" th:attr="data-api-url=@{/api/executions},data-dashboard-url=@{/api/executions/dashboard}">
+                <div class="form-field">
+                    <label for="executionProject">Project</label>
+                    <select id="executionProject" name="projectId" class="input js-execution-project">
+                        <option value="">All</option>
+                        <option th:each="project : ${projects}" th:value="${project.id}" th:text="${project.name}">Project</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="executionEnvironment">DB Environment</label>
+                    <select id="executionEnvironment" name="environmentId" class="input js-execution-environment">
+                        <option value="">All</option>
+                        <option th:each="environment : ${environments}" th:value="${environment.id}" th:attr="data-project-id=${environment.projectId}" th:text="${environment.projectCode + ' / ' + environment.name}">Environment</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="executionStatus">Execution Status</label>
+                    <select id="executionStatus" name="status" class="input">
+                        <option value="">All</option>
+                        <option value="RUNNING">RUNNING</option>
+                        <option value="SUCCESS">SUCCESS</option>
+                        <option value="FAILED">FAILED</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="executionFrom">From</label>
+                    <input id="executionFrom" type="date" name="from" class="input">
+                </div>
+                <div class="form-field">
+                    <label for="executionTo">To</label>
+                    <input id="executionTo" type="date" name="to" class="input">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="button" data-loading-text="Loading...">Apply Filters</button>
+                </div>
+            </form>
+        </section>
+
+        <div class="alert alert--danger is-hidden js-execution-error"></div>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Execution History</h2>
+                    <p class="panel-caption">Error messages are shown on failed executions only.</p>
+                </div>
+            </div>
+            <div class="scroll-panel">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Status</th>
+                        <th>Request / Version</th>
+                        <th>Project / Environment</th>
+                        <th>Executed By / At</th>
+                        <th>Error</th>
+                    </tr>
+                    </thead>
+                    <tbody class="js-execution-table-body">
+                    <tr th:if="${#lists.isEmpty(executions)}">
+                        <td colspan="5" class="empty-cell">No execution history is available yet.</td>
+                    </tr>
+                    <tr th:each="execution : ${executions}">
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(execution.executionStatus, '_', '-'))}"
+                                  th:text="${execution.executionStatus}">SUCCESS</span>
+                        </td>
+                        <td>
+                            <div th:text="${execution.flywayVersion}">V1</div>
+                            <div class="table-muted" th:text="${execution.flywayDescription}">desc</div>
+                        </td>
+                        <td th:text="${execution.environmentName}">DEV</td>
+                        <td>
+                            <div th:text="${execution.executedBy}">system</div>
+                            <div class="table-muted" th:text="${execution.executedAt}">2026-04-02T00:00:00Z</div>
+                        </td>
+                        <td th:text="${execution.errorMessage}">-</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="is-hidden chart-state js-execution-empty">No execution records match the selected filters.</div>
+        </section>
+
+        <section class="panel chart-panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Execution Trend</h2>
+                    <p class="panel-caption">X axis is date. Y axis is execution count.</p>
+                </div>
+            </div>
+            <div class="chart-state is-hidden js-chart-empty">No execution trend data is available for the selected period.</div>
+            <canvas id="executionHistoryChart" height="120"></canvas>
         </section>
     </main>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script defer th:src="@{/js/executions.js}"></script>
 </body>
 </html>

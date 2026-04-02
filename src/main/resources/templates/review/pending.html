@@ -1,18 +1,65 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
 <body class="app-shell">
 <div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
 <div class="app-main">
     <div th:replace="~{fragments/header :: header}"></div>
     <main class="app-content">
-        <section class="page-header"><h1>리뷰함</h1></section>
+        <section class="page-header page-intro">
+            <h1>Reviews</h1>
+            <p>Inspect review-ready change requests and open the full review detail for each request.</p>
+        </section>
+
         <section class="panel">
-            <ul>
-                <li th:each="request : ${changeRequests}">
-                    <a th:href="@{|/reviews/${request.id}|}" th:text="${request.requestNo}">리뷰</a>
-                </li>
-            </ul>
+            <div class="toolbar">
+                <div>
+                    <h2>Review Queue</h2>
+                    <p class="panel-caption">Use Review Detail to inspect SQL, validation output, and review or approval history.</p>
+                </div>
+            </div>
+            <div class="scroll-panel">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Request No</th>
+                        <th>Project</th>
+                        <th>Environment</th>
+                        <th>Title</th>
+                        <th>Status</th>
+                        <th>Requested At</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(changeRequests)}">
+                        <td colspan="7" class="empty-cell">No review items are available for this account.</td>
+                    </tr>
+                    <tr th:each="request : ${changeRequests}">
+                        <td>
+                            <strong th:text="${request.requestNo}">CR-20260402</strong>
+                            <div class="table-muted" th:text="${request.changeType}">DDL</div>
+                        </td>
+                        <td th:text="${request.projectName}">Billing</td>
+                        <td th:text="${request.environmentName}">DEV</td>
+                        <td>
+                            <div th:text="${request.title}">Title</div>
+                            <div class="table-muted" th:text="${request.createdBy}">Created By</div>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.status.name(), '_', '-'))}"
+                                  th:text="${request.status}">REQUESTED</span>
+                        </td>
+                        <td th:text="${request.requestedAtDisplay}">2026-04-02 10:00</td>
+                        <td class="cell-actions">
+                            <a class="button button--small button--ghost"
+                               th:href="@{|/reviews/${request.id}|}">Review Detail</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
     </main>
 </div>

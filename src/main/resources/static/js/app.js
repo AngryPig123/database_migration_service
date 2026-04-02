@@ -17,6 +17,64 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         async postJson(url, body) {
             return this.request(url, { method: "POST", body: JSON.stringify(body) });
+        },
+        async getJson(url) {
+            return this.request(url);
+        }
+    };
+
+    window.dmsUi = {
+        escapeHtml(value) {
+            return String(value ?? "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
+        },
+        statusClass(status) {
+            return `state-${String(status || "").toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`;
+        },
+        renderStatusBadge(status, label) {
+            const text = label || status || "-";
+            return `<span class="badge ${this.statusClass(status)}">${this.escapeHtml(text)}</span>`;
+        },
+        setButtonLoading(button, isLoading, loadingText) {
+            if (!button) {
+                return;
+            }
+            if (isLoading) {
+                button.dataset.originalText = button.innerHTML;
+                button.disabled = true;
+                if (loadingText) {
+                    button.innerHTML = loadingText;
+                }
+                return;
+            }
+            button.disabled = false;
+            if (button.dataset.originalText) {
+                button.innerHTML = button.dataset.originalText;
+            }
+        },
+        clearFieldErrors(form) {
+            form?.querySelectorAll(".field-error").forEach((element) => {
+                element.textContent = "";
+            });
+            form?.querySelectorAll(".input--error").forEach((element) => {
+                element.classList.remove("input--error");
+            });
+        },
+        applyFieldErrors(form, fieldErrors = []) {
+            fieldErrors.forEach((fieldError) => {
+                const field = form.querySelector(`[name="${fieldError.field}"]`);
+                const errorBox = form.querySelector(`[data-field-error="${fieldError.field}"]`);
+                if (field) {
+                    field.classList.add("input--error");
+                }
+                if (errorBox) {
+                    errorBox.textContent = fieldError.message || "Invalid value.";
+                }
+            });
         }
     };
 

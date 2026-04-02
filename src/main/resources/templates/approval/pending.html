@@ -1,20 +1,117 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
 <body class="app-shell">
 <div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
 <div class="app-main">
     <div th:replace="~{fragments/header :: header}"></div>
     <main class="app-content">
-        <section class="page-header"><h1>승인함</h1></section>
-        <section class="panel">
-            <ul>
-                <li th:each="request : ${changeRequests}">
-                    <a th:href="@{|/approvals/${request.id}|}" th:text="${request.requestNo}">승인</a>
-                </li>
-            </ul>
+        <section class="page-header page-intro">
+            <h1>Approvals</h1>
+            <p>Approve or reject reviewed requests. Each action updates status and history immediately.</p>
+        </section>
+
+        <div class="alert alert--danger is-hidden js-approval-global-error"></div>
+        <div class="alert alert--success is-hidden js-approval-global-success"></div>
+
+        <section class="panel js-approval-page" th:attr="data-can-approve=${canApprove}">
+            <div class="toolbar">
+                <div>
+                    <h2>Approval Queue</h2>
+                    <p class="panel-caption">Rejection requires a reason, and processed requests cannot be handled again.</p>
+                </div>
+            </div>
+            <div class="scroll-panel">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Request No</th>
+                        <th>Project / Environment</th>
+                        <th>Title</th>
+                        <th>Status</th>
+                        <th>Detail</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(changeRequests)}">
+                        <td colspan="6" class="empty-cell">No approval items are available.</td>
+                    </tr>
+                    <tr th:each="request : ${changeRequests}"
+                        th:attr="data-change-request-id=${request.id},
+                                 data-request-no=${request.requestNo},
+                                 data-status=${request.status},
+                                 data-approve-url=@{|/api/approvals/${request.id}/approve|},
+                                 data-reject-url=@{|/api/approvals/${request.id}/reject|}">
+                        <td>
+                            <strong th:text="${request.requestNo}">CR-1</strong>
+                            <div class="table-muted" th:text="${request.updatedAtDisplay}">2026-04-02 10:00</div>
+                        </td>
+                        <td>
+                            <div th:text="${request.projectName}">Project</div>
+                            <div class="table-muted" th:text="${request.environmentName}">Environment</div>
+                        </td>
+                        <td>
+                            <div th:text="${request.title}">Title</div>
+                            <div class="table-muted" th:text="${request.description}">Description</div>
+                        </td>
+                        <td class="js-approval-status-cell">
+                            <span class="badge"
+                                  th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.status.name(), '_', '-'))}"
+                                  th:text="${request.status == T(com.dms.domain.change.entity.ChangeRequestStatus).REVIEWED ? 'PENDING' : request.status}">PENDING</span>
+                        </td>
+                        <td>
+                            <a class="button button--small button--ghost"
+                               th:href="@{|/approvals/${request.id}|}">Open Detail</a>
+                        </td>
+                        <td class="cell-actions">
+                            <button type="button"
+                                    class="button button--small button--success js-approve-action"
+                                    th:disabled="${!canApprove or request.status != T(com.dms.domain.change.entity.ChangeRequestStatus).REVIEWED}">
+                                Approve
+                            </button>
+                            <button type="button"
+                                    class="button button--small button--danger js-reject-action"
+                                    th:disabled="${!canApprove or request.status != T(com.dms.domain.change.entity.ChangeRequestStatus).REVIEWED}">
+                                Reject
+                            </button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
     </main>
 </div>
+
+<div class="modal is-hidden js-reject-modal">
+    <div class="modal__dialog">
+        <div class="modal__header">
+            <h3>Reject Request</h3>
+        </div>
+        <form class="js-reject-form">
+            <div class="modal__body stack">
+                <p class="inline-message">A rejection reason is required. The request status changes to <strong>REJECTED</strong> immediately after submission.</p>
+                <input type="hidden" name="changeRequestId">
+                <div class="form-field">
+                    <label for="rejectComment">Comment</label>
+                    <textarea id="rejectComment" name="comment" class="input input--textarea" maxlength="500"></textarea>
+                    <p class="field-error" data-field-error="comment"></p>
+                </div>
+                <div class="form-field">
+                    <label for="rejectReason">Reject Reason</label>
+                    <textarea id="rejectReason" name="reason" class="input input--textarea" maxlength="1000"></textarea>
+                    <p class="field-error" data-field-error="reason"></p>
+                </div>
+                <div class="alert alert--danger is-hidden js-reject-global-error"></div>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="button button--ghost js-modal-cancel">Cancel</button>
+                <button type="submit" class="button button--danger js-modal-submit" data-loading-text="Rejecting...">Reject</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script defer th:src="@{/js/approvals.js}"></script>
 </body>
 </html>
