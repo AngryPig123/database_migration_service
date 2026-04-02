@@ -28,7 +28,7 @@
                         <th>Project</th>
                         <th>Environment</th>
                         <th>Title</th>
-                        <th>Status</th>
+                        <th>Review Status</th>
                         <th>Requested At</th>
                         <th>Action</th>
                     </tr>
@@ -54,22 +54,22 @@
                         </td>
                         <td>
                             <span class="badge"
-                                  th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.status.name(), '_', '-'))}"
-                                  th:text="${request.status}">REQUESTED</span>
+                                  th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.reviewStatus.name(), '_', '-'))}"
+                                  th:text="${request.reviewStatus}">PENDING</span>
                         </td>
                         <td th:text="${request.requestedAtDisplay}">2026-04-02 10:00</td>
                         <td class="cell-actions">
                             <button type="button" class="button button--small button--secondary js-review-start-row"
-                                    th:if="${reviewActionableRequestIds.contains(request.id) and (request.status.name() == 'REQUESTED' or request.status.name() == 'CHANGES_REQUESTED')}">
+                                    th:if="${reviewActionableRequestIds.contains(request.id) and (request.reviewStatus.name() == 'PENDING' or request.reviewStatus.name() == 'REJECTED')}">
                                 Start Review
                             </button>
                             <button type="button" class="button button--small js-review-complete-row"
-                                    th:if="${reviewActionableRequestIds.contains(request.id) and request.status.name() == 'IN_REVIEW'}">
-                                Complete Review
+                                    th:if="${reviewActionableRequestIds.contains(request.id) and request.reviewStatus.name() == 'IN_PROGRESS'}">
+                                Approve Review
                             </button>
                             <button type="button" class="button button--small button--warning js-review-request-changes-row"
-                                    th:if="${reviewActionableRequestIds.contains(request.id) and request.status.name() == 'IN_REVIEW'}">
-                                Request Changes
+                                    th:if="${reviewActionableRequestIds.contains(request.id) and request.reviewStatus.name() == 'IN_PROGRESS'}">
+                                Reject Review
                             </button>
                             <a class="button button--small button--ghost"
                                th:href="@{|/reviews/${request.id}|}">Review Detail</a>

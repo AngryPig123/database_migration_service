@@ -92,7 +92,7 @@ class ApprovalCommandServiceTest {
 
         assertThatThrownBy(() -> approvalCommandService.approve(1L, new ApproveChangeRequestRequest("ok")))
                 .isInstanceOf(BusinessRuleViolationException.class)
-                .hasMessageContaining("REVIEWED");
+                .hasMessageContaining("PENDING");
         verifyNoInteractions(reviewRepository, approvalHistoryRepository);
     }
 }

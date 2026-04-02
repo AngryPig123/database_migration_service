@@ -33,10 +33,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         const statusCell = row.querySelector(".js-approval-status-cell");
         if (statusCell) {
-            statusCell.innerHTML = window.dmsUi.renderStatusBadge(status === "REVIEWED" ? "PENDING" : status);
+            statusCell.innerHTML = window.dmsUi.renderStatusBadge(status);
         }
         row.querySelectorAll(".js-approve-action, .js-reject-action").forEach((button) => {
-            button.disabled = status !== "REVIEWED";
+            button.disabled = status !== "PENDING";
         });
     };
 
@@ -125,9 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
         detailRoot.querySelector(".js-meta-requester").textContent = `${data.requesterDisplayName} (${data.requesterUsername})`;
         detailRoot.querySelector(".js-meta-validation").textContent = data.validationResult || "-";
         detailRoot.querySelector(".js-approval-sql").textContent = data.sqlContent || "--";
-        detailRoot.querySelector(".js-meta-status").innerHTML = window.dmsUi.renderStatusBadge(
-            data.status === "REVIEWED" ? "PENDING" : data.status
-        );
+        detailRoot.querySelector(".js-meta-status").innerHTML = window.dmsUi.renderStatusBadge(data.approvalStatus);
 
         const approveButton = detailRoot.querySelector(".js-approval-detail-approve");
         const rejectButton = detailRoot.querySelector(".js-approval-detail-reject");

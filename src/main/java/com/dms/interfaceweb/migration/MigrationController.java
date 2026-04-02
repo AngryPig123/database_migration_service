@@ -1,7 +1,6 @@
 package com.dms.interfaceweb.migration;
 
 import com.dms.domain.access.service.AccessControlService;
-import com.dms.domain.change.entity.ChangeRequestStatus;
 import com.dms.domain.change.service.ChangeRequestQueryService;
 import com.dms.domain.migration.repository.MigrationMappingRepository;
 import com.dms.interfaceweb.mapper.WebViewMapper;
@@ -38,10 +37,10 @@ public class MigrationController {
                 .map(webViewMapper::toMigrationView)
                 .toList());
         model.addAttribute("candidateRequests", changeRequestQueryService.findAll().stream()
-                .filter(changeRequest -> changeRequest.getStatus() == ChangeRequestStatus.APPROVED
-                        || changeRequest.getStatus() == ChangeRequestStatus.GENERATED
-                        || changeRequest.getStatus() == ChangeRequestStatus.APPLIED
-                        || changeRequest.getStatus() == ChangeRequestStatus.FAILED)
+                .filter(changeRequest -> changeRequest.getApprovalStatus().name().equals("APPROVED")
+                        || changeRequest.getMigrationStatus().name().equals("FAILED")
+                        || changeRequest.getMigrationStatus().name().equals("REJECTED")
+                        || changeRequest.getMigrationStatus().name().equals("EXECUTED"))
                 .filter(changeRequest -> accessControlService.isAdmin()
                         || accessControlService.hasEnvironmentReadAccess(changeRequest.getEnvironment().getId()))
                 .map(webViewMapper::toChangeRequestView)

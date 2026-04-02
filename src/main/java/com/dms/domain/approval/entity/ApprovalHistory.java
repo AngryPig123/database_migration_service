@@ -1,8 +1,8 @@
 package com.dms.domain.approval.entity;
 
 import com.dms.common.jpa.BaseAuditEntity;
+import com.dms.domain.approval.entity.ApprovalStatus;
 import com.dms.domain.change.entity.ChangeRequest;
-import com.dms.domain.change.entity.ChangeRequestStatus;
 import com.dms.domain.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -32,11 +32,11 @@ public class ApprovalHistory extends BaseAuditEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private ChangeRequestStatus previousStatus;
+    private ApprovalStatus previousStatus;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private ChangeRequestStatus currentStatus;
+    private ApprovalStatus currentStatus;
 
     @Column(length = 500)
     private String comment;
@@ -51,7 +51,7 @@ public class ApprovalHistory extends BaseAuditEntity {
     }
 
     public ApprovalHistory(ChangeRequest changeRequest, User actor, ApprovalAction action,
-                           ChangeRequestStatus previousStatus, ChangeRequestStatus currentStatus,
+                           ApprovalStatus previousStatus, ApprovalStatus currentStatus,
                            String comment, String reason, Instant actedAt) {
         this.changeRequest = changeRequest;
         this.actor = actor;
@@ -71,11 +71,11 @@ public class ApprovalHistory extends BaseAuditEntity {
         return action;
     }
 
-    public ChangeRequestStatus getCurrentStatus() {
+    public ApprovalStatus getCurrentStatus() {
         return currentStatus;
     }
 
-    public ChangeRequestStatus getPreviousStatus() {
+    public ApprovalStatus getPreviousStatus() {
         return previousStatus;
     }
 

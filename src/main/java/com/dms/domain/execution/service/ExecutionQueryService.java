@@ -56,7 +56,12 @@ public class ExecutionQueryService {
         List<String> labels = buildLabels(fromDate, toDate);
 
         Map<String, Map<String, Long>> datasets = new LinkedHashMap<>();
-        for (ExecutionStatus executionStatus : List.of(ExecutionStatus.SUCCESS, ExecutionStatus.FAILED, ExecutionStatus.RUNNING)) {
+        for (ExecutionStatus executionStatus : List.of(
+                ExecutionStatus.SUCCESS,
+                ExecutionStatus.FAILED,
+                ExecutionStatus.REJECTED,
+                ExecutionStatus.RUNNING
+        )) {
             datasets.put(executionStatus.name(), zeroFilled(labels));
         }
         for (Object[] row : executionHistoryRepository.aggregateExecutionTrend(fromInstant, toInstant, projectId, environmentId)) {

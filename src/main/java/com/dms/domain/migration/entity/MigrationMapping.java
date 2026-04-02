@@ -53,6 +53,10 @@ public class MigrationMapping extends BaseAuditEntity {
     @Column(nullable = false, length = 20)
     private MigrationGeneratedStatus generatedStatus = MigrationGeneratedStatus.GENERATING;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private MigrationStatus migrationStatus = MigrationStatus.READY;
+
     private Instant generatedAt;
 
     @Column(length = 100)
@@ -130,6 +134,10 @@ public class MigrationMapping extends BaseAuditEntity {
         return generatedStatus;
     }
 
+    public MigrationStatus getMigrationStatus() {
+        return migrationStatus;
+    }
+
     public Instant getGeneratedAt() {
         return generatedAt;
     }
@@ -144,6 +152,7 @@ public class MigrationMapping extends BaseAuditEntity {
 
     public void markGenerated(String fileChecksum, String filePath, String generatedBy) {
         this.generatedStatus = MigrationGeneratedStatus.GENERATED;
+        this.migrationStatus = MigrationStatus.READY;
         this.fileChecksum = fileChecksum;
         this.filePath = filePath;
         this.generatedBy = generatedBy;
@@ -152,7 +161,24 @@ public class MigrationMapping extends BaseAuditEntity {
 
     public void markGenerationFailed(String generatedBy) {
         this.generatedStatus = MigrationGeneratedStatus.FAILED;
+        this.migrationStatus = MigrationStatus.FAILED;
         this.generatedBy = generatedBy;
         this.generatedAt = Instant.now();
+    }
+
+    public void markExecuting() {
+        this.migrationStatus = MigrationStatus.EXECUTING;
+    }
+
+    public void markExecuted() {
+        this.migrationStatus = MigrationStatus.EXECUTED;
+    }
+
+    public void markExecutionFailed() {
+        this.migrationStatus = MigrationStatus.FAILED;
+    }
+
+    public void rejectExecution() {
+        this.migrationStatus = MigrationStatus.REJECTED;
     }
 }

@@ -2,16 +2,20 @@ package com.dms.domain.review.service;
 
 import com.dms.common.error.ResourceNotFoundException;
 import com.dms.domain.access.service.AccessControlService;
+import com.dms.domain.approval.entity.ApprovalStatus;
 import com.dms.domain.approval.repository.ApprovalHistoryRepository;
 import com.dms.domain.change.entity.ChangeRequest;
 import com.dms.domain.change.entity.ChangeRequestRevision;
 import com.dms.domain.change.entity.ChangeRequestStatus;
 import com.dms.domain.change.repository.ChangeRequestRepository;
 import com.dms.domain.change.repository.ChangeRequestRevisionRepository;
+import com.dms.domain.execution.entity.ExecutionStatus;
+import com.dms.domain.migration.entity.MigrationStatus;
 import com.dms.domain.review.dto.ApprovalHistoryItemResponse;
 import com.dms.domain.review.dto.ReviewDetailResponse;
 import com.dms.domain.review.dto.ReviewHistoryItemResponse;
 import com.dms.domain.review.dto.ReviewListItemResponse;
+import com.dms.domain.review.entity.ReviewStatus;
 import com.dms.domain.review.repository.ChangeRequestReviewRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -39,8 +43,7 @@ public class ReviewQueryService {
 
     public List<ReviewListItemResponse> findVisibleReviews() {
         return changeRequestRepository.findByUseYnOrderByUpdatedAtDesc("Y").stream()
-                .filter(changeRequest -> changeRequest.getStatus() != ChangeRequestStatus.DRAFT
-                        && changeRequest.getStatus() != ChangeRequestStatus.CANCELLED)
+                .filter(changeRequest -> changeRequest.getStatus() == ChangeRequestStatus.SUBMITTED)
                 .filter(changeRequest -> accessControlService.isAdmin()
                         || accessControlService.hasEnvironmentReadAccess(changeRequest.getEnvironment().getId()))
                 .map(changeRequest -> new ReviewListItemResponse(
@@ -48,6 +51,10 @@ public class ReviewQueryService {
                         changeRequest.getRequestNo(),
                         changeRequest.getTitle(),
                         changeRequest.getStatus(),
+                        changeRequest.getReviewStatus(),
+                        changeRequest.getApprovalStatus(),
+                        changeRequest.getMigrationStatus(),
+                        changeRequest.getExecutionStatus(),
                         changeRequest.getProject().getId(),
                         changeRequest.getProject().getCode(),
                         changeRequest.getProject().getName(),
@@ -101,25 +108,16 @@ public class ReviewQueryService {
                 changeRequest.getProject().getId(),
                 changeRequest.getEnvironment().getId()
         );
-        boolean canStartReview = canReviewScope
-                && (changeRequest.getStatus() == ChangeRequestStatus.REQUESTED
-                || changeRequest.getStatus() == ChangeRequestStatus.CHANGES_REQUESTED);
-        boolean canRequestChanges = canReviewScope && changeRequest.getStatus() == ChangeRequestStatus.IN_REVIEW;
-        boolean canCompleteReview = canReviewScope && changeRequest.getStatus() == ChangeRequestStatus.IN_REVIEW;
+        boolean canStartReview = canReviewScope && changeRequest.canStartReview();
+        boolean canRequestChanges = canReviewScope && changeRequest.canRequestChanges();
+        boolean canCompleteReview = canReviewScope && changeRequest.canApproveReview();
 
         String reviewActionBlockedReason = null;
         if (canReviewScope) {
-            if (changeRequest.getStatus() == ChangeRequestStatus.APPROVED
-                    || changeRequest.getStatus() == ChangeRequestStatus.REJECTED
-                    || changeRequest.getStatus() == ChangeRequestStatus.GENERATED
-                    || changeRequest.getStatus() == ChangeRequestStatus.APPLIED
-                    || changeRequest.getStatus() == ChangeRequestStatus.FAILED) {
-                reviewActionBlockedReason = "This request is already processed and can no longer be reviewed.";
-            } else if (changeRequest.getStatus() == ChangeRequestStatus.REVIEWED) {
-                reviewActionBlockedReason = "This request is already review-complete and ready for approval.";
-            } else if (changeRequest.getStatus() == ChangeRequestStatus.DRAFT
-                    || changeRequest.getStatus() == ChangeRequestStatus.CANCELLED) {
+            if (changeRequest.getStatus() != ChangeRequestStatus.SUBMITTED) {
                 reviewActionBlockedReason = "Only submitted requests can enter the review workflow.";
+            } else if (changeRequest.getReviewStatus() == ReviewStatus.APPROVED) {
+                reviewActionBlockedReason = "This request is already review-approved and ready for approval.";
             }
         }
 
@@ -128,24 +126,23 @@ public class ReviewQueryService {
                 changeRequest.getEnvironment().getId()
         );
         boolean selfApprovalTarget = accessControlService.currentUsername().equals(changeRequest.getRequester().getUsername());
-        boolean alreadyProcessed = switch (changeRequest.getStatus()) {
-            case APPROVED, REJECTED, GENERATED, APPLIED, FAILED -> true;
-            default -> false;
-        };
+        boolean alreadyProcessed = changeRequest.getApprovalStatus() == ApprovalStatus.APPROVED
+                || changeRequest.getApprovalStatus() == ApprovalStatus.REJECTED;
         boolean canApprove = canApproveScope
-                && changeRequest.getStatus() == ChangeRequestStatus.REVIEWED
+                && changeRequest.canApproveApproval()
                 && !selfApprovalTarget
                 && !alreadyProcessed;
         boolean canReject = canApproveScope
-                && changeRequest.getStatus() == ChangeRequestStatus.REVIEWED
+                && changeRequest.canRejectApproval()
                 && !alreadyProcessed;
 
         String approvalBlockedReason = null;
         if (canApproveScope) {
             if (alreadyProcessed) {
                 approvalBlockedReason = "This request has already been processed.";
-            } else if (changeRequest.getStatus() != ChangeRequestStatus.REVIEWED) {
-                approvalBlockedReason = "Only REVIEWED requests can be approved or rejected.";
+            } else if (changeRequest.getReviewStatus() != ReviewStatus.APPROVED
+                    || changeRequest.getApprovalStatus() != ApprovalStatus.PENDING) {
+                approvalBlockedReason = "Only review-approved requests with pending approval can be approved or rejected.";
             } else if (selfApprovalTarget) {
                 approvalBlockedReason = "You cannot approve your own request.";
             }
@@ -158,6 +155,10 @@ public class ReviewQueryService {
                 changeRequest.getDescription(),
                 changeRequest.getChangeType(),
                 changeRequest.getStatus(),
+                changeRequest.getReviewStatus(),
+                changeRequest.getApprovalStatus(),
+                changeRequest.getMigrationStatus(),
+                changeRequest.getExecutionStatus(),
                 changeRequest.getProject().getId(),
                 changeRequest.getProject().getCode(),
                 changeRequest.getProject().getName(),

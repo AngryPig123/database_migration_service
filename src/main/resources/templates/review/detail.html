@@ -29,8 +29,8 @@
                 <div class="toolbar__actions">
                     <a class="button button--ghost" th:href="@{/reviews/pending}">Back to list</a>
                     <button type="button" class="button button--secondary js-review-start is-hidden">Start Review</button>
-                    <button type="button" class="button button--warning js-review-request-changes is-hidden">Request Changes</button>
-                    <button type="button" class="button js-review-complete is-hidden">Complete Review</button>
+                    <button type="button" class="button button--warning js-review-request-changes is-hidden">Reject Review</button>
+                    <button type="button" class="button js-review-complete is-hidden">Approve Review</button>
                     <button type="button" class="button button--success js-review-approve is-hidden">Approve</button>
                     <button type="button" class="button button--danger js-review-reject is-hidden">Reject</button>
                 </div>
@@ -42,7 +42,11 @@
 
             <dl class="meta-list js-review-meta">
                 <div class="meta-item"><dt>Request No</dt><dd class="js-meta-request-no">-</dd></div>
-                <div class="meta-item"><dt>Status</dt><dd class="js-meta-status">-</dd></div>
+                <div class="meta-item"><dt>Request</dt><dd class="js-meta-request-status">-</dd></div>
+                <div class="meta-item"><dt>Review</dt><dd class="js-meta-review-status">-</dd></div>
+                <div class="meta-item"><dt>Approval</dt><dd class="js-meta-approval-status">-</dd></div>
+                <div class="meta-item"><dt>Migration</dt><dd class="js-meta-migration-status">-</dd></div>
+                <div class="meta-item"><dt>Execution</dt><dd class="js-meta-execution-status">-</dd></div>
                 <div class="meta-item"><dt>Project</dt><dd class="js-meta-project">-</dd></div>
                 <div class="meta-item"><dt>Environment</dt><dd class="js-meta-environment">-</dd></div>
                 <div class="meta-item"><dt>Requester</dt><dd class="js-meta-requester">-</dd></div>

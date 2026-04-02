@@ -3,8 +3,8 @@ package com.dms.interfaceweb.review;
 import com.dms.domain.access.service.AccessControlService;
 import com.dms.domain.change.entity.ChangeRequestStatus;
 import com.dms.domain.change.service.ChangeRequestQueryService;
+import com.dms.domain.review.entity.ReviewStatus;
 import com.dms.interfaceweb.mapper.WebViewMapper;
-import java.util.EnumSet;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,8 +30,7 @@ public class ReviewController {
     @GetMapping("/pending")
     public String pending(Model model) {
         var changeRequests = changeRequestQueryService.findAll().stream()
-                .filter(changeRequest -> changeRequest.getStatus() != ChangeRequestStatus.DRAFT
-                        && changeRequest.getStatus() != ChangeRequestStatus.CANCELLED)
+                .filter(changeRequest -> changeRequest.getStatus() == ChangeRequestStatus.SUBMITTED)
                 .filter(changeRequest -> accessControlService.isAdmin()
                         || accessControlService.hasEnvironmentReadAccess(changeRequest.getEnvironment().getId()))
                 .map(webViewMapper::toChangeRequestView)
@@ -42,20 +41,12 @@ public class ReviewController {
         model.addAttribute("reviewActionableRequestIds", changeRequests.stream()
                 .filter(changeRequest -> accessControlService.hasReviewActionAccess(
                         changeRequest.projectId(),
-                        changeRequest.environmentId()))
+                        changeRequest.environmentId())
+                        && (changeRequest.reviewStatus() == ReviewStatus.PENDING
+                        || changeRequest.reviewStatus() == ReviewStatus.REJECTED
+                        || changeRequest.reviewStatus() == ReviewStatus.IN_PROGRESS))
                 .map(changeRequest -> changeRequest.id())
                 .collect(java.util.stream.Collectors.toSet()));
-        model.addAttribute("reviewStatuses", EnumSet.of(
-                ChangeRequestStatus.REQUESTED,
-                ChangeRequestStatus.IN_REVIEW,
-                ChangeRequestStatus.CHANGES_REQUESTED,
-                ChangeRequestStatus.REVIEWED,
-                ChangeRequestStatus.APPROVED,
-                ChangeRequestStatus.REJECTED,
-                ChangeRequestStatus.GENERATED,
-                ChangeRequestStatus.APPLIED,
-                ChangeRequestStatus.FAILED
-        ));
         model.addAttribute("reviewListApiUrl", "/api/reviews");
         return "review/pending";
     }

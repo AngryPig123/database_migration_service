@@ -162,6 +162,15 @@ public class ExecutionHistory extends BaseEntity {
         this.rawLog = rawLog;
     }
 
+    public void markRejected(String reason) {
+        this.executionStatus = ExecutionStatus.REJECTED;
+        this.executedAt = Instant.now();
+        this.success = false;
+        this.errorCode = "EXECUTION_REJECTED";
+        this.errorMessage = reason;
+        this.rawLog = null;
+    }
+
     public void updateFlywayInstalledRank(Integer flywayInstalledRank) {
         this.flywayInstalledRank = flywayInstalledRank;
     }

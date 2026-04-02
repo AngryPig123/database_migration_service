@@ -28,7 +28,7 @@
                         <th>Request No</th>
                         <th>Project / Environment</th>
                         <th>Title</th>
-                        <th>Status</th>
+                        <th>Approval Status</th>
                         <th>Detail</th>
                         <th>Action</th>
                     </tr>
@@ -40,7 +40,7 @@
                     <tr th:each="request : ${changeRequests}"
                         th:attr="data-change-request-id=${request.id},
                                  data-request-no=${request.requestNo},
-                                 data-status=${request.status},
+                                 data-status=${request.approvalStatus},
                                  data-approve-url=@{|/api/approvals/${request.id}/approve|},
                                  data-reject-url=@{|/api/approvals/${request.id}/reject|}">
                         <td>
@@ -57,8 +57,8 @@
                         </td>
                         <td class="js-approval-status-cell">
                             <span class="badge"
-                                  th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.status.name(), '_', '-'))}"
-                                  th:text="${request.status == T(com.dms.domain.change.entity.ChangeRequestStatus).REVIEWED ? 'PENDING' : request.status}">PENDING</span>
+                                  th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.approvalStatus.name(), '_', '-'))}"
+                                  th:text="${request.approvalStatus}">PENDING</span>
                         </td>
                         <td>
                             <a class="button button--small button--ghost"
@@ -67,12 +67,12 @@
                         <td class="cell-actions">
                             <button type="button"
                                     class="button button--small button--success js-approve-action"
-                                    th:disabled="${!canApprove or request.status != T(com.dms.domain.change.entity.ChangeRequestStatus).REVIEWED}">
+                                    th:disabled="${!canApprove or request.approvalStatus.name() != 'PENDING'}">
                                 Approve
                             </button>
                             <button type="button"
                                     class="button button--small button--danger js-reject-action"
-                                    th:disabled="${!canApprove or request.status != T(com.dms.domain.change.entity.ChangeRequestStatus).REVIEWED}">
+                                    th:disabled="${!canApprove or request.approvalStatus.name() != 'PENDING'}">
                                 Reject
                             </button>
                         </td>

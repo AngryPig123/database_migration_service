@@ -57,7 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const statusCell = row.querySelector(".badge");
             if (statusCell) {
                 statusCell.outerHTML = window.dmsUi.renderStatusBadge(
-                    response.currentStatus === "REVIEWED" ? "PENDING" : response.currentStatus,
+                    response.currentStatus,
                     response.currentStatus
                 );
             }
@@ -83,7 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (!response.ok || !payload?.success) {
                         throw new Error(payload?.error?.message || "Failed to start review.");
                     }
-                    showBox(listSuccess, `${payload.data.requestNo} moved to IN_REVIEW.`);
+                    showBox(listSuccess, `${payload.data.requestNo} moved to IN_PROGRESS.`);
                     updateRowAfterAction(row, payload.data);
                 } catch (error) {
                     showBox(listError, error.message || "Failed to start review.");
@@ -95,11 +95,11 @@ document.addEventListener("DOMContentLoaded", () => {
             requestChangesButton?.addEventListener("click", () => {
                 openModal({
                     url: row.dataset.requestChangesUrl,
-                    title: "Request Changes",
-                    submitText: "Request Changes",
+                    title: "Reject Review",
+                    submitText: "Reject Review",
                     loadingText: "Saving...",
-                    helpText: "Explain what the requester must fix before review can continue.",
-                    successPrefix: "was sent back for changes.",
+                    helpText: "Explain why this review is being rejected.",
+                    successPrefix: "was rejected in review.",
                     row
                 });
             });
@@ -107,11 +107,11 @@ document.addEventListener("DOMContentLoaded", () => {
             completeButton?.addEventListener("click", () => {
                 openModal({
                     url: row.dataset.completeReviewUrl,
-                    title: "Complete Review",
-                    submitText: "Complete Review",
+                    title: "Approve Review",
+                    submitText: "Approve Review",
                     loadingText: "Completing...",
-                    helpText: "Optional review summary for the approval stage.",
-                    successPrefix: "is now REVIEWED and ready for approval.",
+                    helpText: "Optional summary for the approval stage.",
+                    successPrefix: "is now review-approved and ready for approval.",
                     row
                 });
             });
@@ -238,12 +238,18 @@ document.addEventListener("DOMContentLoaded", () => {
             setText(".js-review-rollback", detail.rollbackPlan);
             setText(".js-review-ticket", detail.ticketRef);
 
-            const statusBox = detailRoot.querySelector(".js-meta-status");
-            if (statusBox) {
-                statusBox.innerHTML = window.dmsUi.renderStatusBadge(
-                    detail.status === "REVIEWED" ? "PENDING" : detail.status
-                );
-            }
+            [
+                [".js-meta-request-status", detail.requestStatus],
+                [".js-meta-review-status", detail.reviewStatus],
+                [".js-meta-approval-status", detail.approvalStatus],
+                [".js-meta-migration-status", detail.migrationStatus],
+                [".js-meta-execution-status", detail.executionStatus]
+            ].forEach(([selector, value]) => {
+                const node = detailRoot.querySelector(selector);
+                if (node) {
+                    node.innerHTML = window.dmsUi.renderStatusBadge(value);
+                }
+            });
 
             const sqlBox = detailRoot.querySelector(".js-review-sql");
             if (sqlBox) {
@@ -336,7 +342,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 startButton,
                 detailRoot.dataset.startReviewUrl,
                 { comment: "Review started from Review Detail" },
-                (data) => `${data.requestNo} moved to IN_REVIEW.`,
+                (data) => `${data.requestNo} moved to IN_PROGRESS.`,
                 "Starting..."
             );
         });
@@ -347,10 +353,10 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             openWorkflowModal({
                 url: detailRoot.dataset.requestChangesUrl,
-                title: "Request Changes",
-                submitText: "Request Changes",
+                title: "Reject Review",
+                submitText: "Reject Review",
                 loadingText: "Saving...",
-                helpText: "Describe what the requester must change before review continues."
+                helpText: "Describe why this review is being rejected."
             });
         });
 
@@ -360,8 +366,8 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             openWorkflowModal({
                 url: detailRoot.dataset.completeReviewUrl,
-                title: "Complete Review",
-                submitText: "Complete Review",
+                title: "Approve Review",
+                submitText: "Approve Review",
                 loadingText: "Completing...",
                 helpText: "Optional summary for the approver."
             });

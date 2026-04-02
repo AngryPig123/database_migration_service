@@ -8,9 +8,9 @@ import com.dms.domain.approval.dto.ApproveChangeRequestRequest;
 import com.dms.domain.approval.dto.RejectChangeRequestRequest;
 import com.dms.domain.approval.entity.ApprovalAction;
 import com.dms.domain.approval.entity.ApprovalHistory;
+import com.dms.domain.approval.entity.ApprovalStatus;
 import com.dms.domain.approval.repository.ApprovalHistoryRepository;
 import com.dms.domain.change.entity.ChangeRequest;
-import com.dms.domain.change.entity.ChangeRequestStatus;
 import com.dms.domain.change.policy.SelfApprovalPolicy;
 import com.dms.domain.change.repository.ChangeRequestRepository;
 import com.dms.domain.change.repository.ChangeRequestRevisionRepository;
@@ -56,7 +56,7 @@ public class ApprovalCommandService {
         User actor = currentUser();
         validateApproval(changeRequest, actor);
 
-        ChangeRequestStatus previousStatus = changeRequest.getStatus();
+        ApprovalStatus previousStatus = changeRequest.getApprovalStatus();
         changeRequest.approve();
         Integer revisionNo = revisionRepository.findTopByChangeRequestIdOrderByRevisionNoDesc(changeRequestId)
                 .map(revision -> revision.getRevisionNo())
@@ -74,7 +74,7 @@ public class ApprovalCommandService {
                 actor,
                 ApprovalAction.APPROVED,
                 previousStatus,
-                changeRequest.getStatus(),
+                changeRequest.getApprovalStatus(),
                 request.comment(),
                 null,
                 Instant.now()
@@ -88,7 +88,7 @@ public class ApprovalCommandService {
         User actor = currentUser();
         validateApproval(changeRequest, actor);
 
-        ChangeRequestStatus previousStatus = changeRequest.getStatus();
+        ApprovalStatus previousStatus = changeRequest.getApprovalStatus();
         changeRequest.reject();
         Integer revisionNo = revisionRepository.findTopByChangeRequestIdOrderByRevisionNoDesc(changeRequestId)
                 .map(revision -> revision.getRevisionNo())
@@ -106,7 +106,7 @@ public class ApprovalCommandService {
                 actor,
                 ApprovalAction.REJECTED,
                 previousStatus,
-                changeRequest.getStatus(),
+                changeRequest.getApprovalStatus(),
                 request.comment(),
                 request.reason(),
                 Instant.now()
@@ -122,8 +122,8 @@ public class ApprovalCommandService {
     }
 
     private void validateApproval(ChangeRequest changeRequest, User actor) {
-        if (changeRequest.getStatus() != ChangeRequestStatus.REVIEWED) {
-            throw new BusinessRuleViolationException("Only change requests in REVIEWED status can be approved or rejected.");
+        if (!changeRequest.canApproveApproval()) {
+            throw new BusinessRuleViolationException("Only approval items in PENDING status can be approved or rejected.");
         }
         if (selfApprovalPolicy.isSelfApproval(changeRequest.getRequesterId(), actor.getId())) {
             throw new BusinessRuleViolationException("You cannot approve or reject your own change request.");

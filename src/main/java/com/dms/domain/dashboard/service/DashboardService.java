@@ -66,12 +66,17 @@ public class DashboardService {
         DashboardChartResponse changeRequestTrend = toEnumSeriesChart(
                 labels,
                 changeRequestRepository.aggregateStatusTrend(from, to, filters.projectId()),
-                List.of(ChangeRequestStatus.REQUESTED.name(), ChangeRequestStatus.APPROVED.name(), ChangeRequestStatus.REJECTED.name())
+                List.of(ChangeRequestStatus.DRAFT.name(), ChangeRequestStatus.SUBMITTED.name(), ChangeRequestStatus.CANCELLED.name())
         );
         DashboardChartResponse executionTrend = toEnumSeriesChart(
                 labels,
                 executionHistoryRepository.aggregateExecutionTrend(from, to, filters.projectId(), filters.environmentId()),
-                List.of(ExecutionStatus.SUCCESS.name(), ExecutionStatus.FAILED.name(), ExecutionStatus.RUNNING.name())
+                List.of(
+                        ExecutionStatus.SUCCESS.name(),
+                        ExecutionStatus.FAILED.name(),
+                        ExecutionStatus.REJECTED.name(),
+                        ExecutionStatus.RUNNING.name()
+                )
         );
         return new DashboardResponse(projectTrend, environmentTrend, changeRequestTrend, executionTrend);
     }

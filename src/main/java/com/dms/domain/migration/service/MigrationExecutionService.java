@@ -4,7 +4,6 @@ import com.dms.common.error.BusinessRuleViolationException;
 import com.dms.common.error.ResourceNotFoundException;
 import com.dms.domain.access.service.AccessControlService;
 import com.dms.domain.change.entity.ChangeRequest;
-import com.dms.domain.change.entity.ChangeRequestStatus;
 import com.dms.domain.change.repository.ChangeRequestRepository;
 import com.dms.domain.execution.entity.ExecutionHistory;
 import com.dms.domain.execution.entity.ExecutionStatus;
@@ -12,8 +11,10 @@ import com.dms.domain.execution.entity.ExecutionType;
 import com.dms.domain.execution.repository.ExecutionHistoryRepository;
 import com.dms.domain.migration.dto.MigrationExecuteResponse;
 import com.dms.domain.migration.dto.MigrationExecutionStatusResponse;
+import com.dms.domain.migration.dto.RejectExecutionRequest;
 import com.dms.domain.migration.entity.MigrationGeneratedStatus;
 import com.dms.domain.migration.entity.MigrationMapping;
+import com.dms.domain.migration.entity.MigrationStatus;
 import com.dms.domain.migration.repository.MigrationMappingRepository;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -72,26 +73,49 @@ public class MigrationExecutionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Change request not found."));
         accessControlService.checkEnvironmentRead(changeRequest.getEnvironment().getId());
 
-        MigrationMapping mapping = migrationMappingRepository.findByChangeRequest_Id(changeRequestId)
-                .orElseThrow(() -> new ResourceNotFoundException("Migration mapping not found."));
-        Optional<ExecutionHistory> latestExecution = executionHistoryRepository
-                .findTopByMigrationMapping_IdOrderByExecutedAtDesc(mapping.getId());
+        MigrationMapping mapping = migrationMappingRepository.findByChangeRequest_Id(changeRequestId).orElse(null);
+        Optional<ExecutionHistory> latestExecution = mapping == null
+                ? Optional.empty()
+                : executionHistoryRepository.findTopByMigrationMapping_IdOrderByExecutedAtDesc(mapping.getId());
+        String blockedReason = executionBlockedReason(changeRequest);
 
         return new MigrationExecutionStatusResponse(
                 changeRequest.getId(),
                 changeRequest.getRequestNo(),
-                mapping.getId(),
-                mapping.getFlywayVersion(),
-                mapping.getFileName(),
-                mapping.getGeneratedStatus(),
+                mapping != null ? mapping.getId() : null,
+                mapping != null ? mapping.getFlywayVersion() : null,
+                mapping != null ? mapping.getFileName() : null,
+                mapping != null ? mapping.getMigrationStatus() : changeRequest.getMigrationStatus(),
                 changeRequest.getEnvironment().getId(),
                 changeRequest.getEnvironment().getCode(),
                 changeRequest.getEnvironment().getName(),
                 latestExecution.map(ExecutionHistory::getId).orElse(null),
-                latestExecution.map(ExecutionHistory::getExecutionStatus).orElse(null),
+                latestExecution.map(ExecutionHistory::getExecutionStatus).orElse(changeRequest.getExecutionStatus()),
                 latestExecution.map(ExecutionHistory::getExecutedAt).orElse(null),
-                latestExecution.map(ExecutionHistory::getErrorMessage).orElse(null)
+                latestExecution.map(ExecutionHistory::getErrorMessage).orElse(null),
+                blockedReason == null,
+                changeRequest.canRejectExecution(),
+                blockedReason
         );
+    }
+
+    public MigrationExecutionStatusResponse rejectExecution(Long changeRequestId, RejectExecutionRequest request) {
+        ChangeRequest changeRequest = changeRequestRepository.findForUpdate(changeRequestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Change request not found."));
+        accessControlService.checkMigrationExecution(changeRequest.getProject().getId(), changeRequest.getEnvironment().getId());
+        if (!changeRequest.canRejectExecution()) {
+            throw new BusinessRuleViolationException("Only failed executions can be rejected.");
+        }
+
+        MigrationMapping mapping = migrationMappingRepository.findByChangeRequest_Id(changeRequestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Migration mapping not found."));
+        ExecutionHistory executionHistory = executionHistoryRepository.findTopByMigrationMapping_IdOrderByExecutedAtDesc(mapping.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Execution history not found."));
+
+        mapping.rejectExecution();
+        changeRequest.rejectExecution();
+        executionHistory.markRejected(request.reason());
+        return getStatus(changeRequestId);
     }
 
     private ExecutionPreparation prepareExecution(Long changeRequestId) {
@@ -102,6 +126,8 @@ public class MigrationExecutionService {
 
         MigrationMapping mapping = migrationMappingRepository.findByChangeRequest_Id(changeRequestId)
                 .orElseGet(() -> createMigrationMapping(changeRequest));
+        mapping.markExecuting();
+        changeRequest.markMigrationExecuting();
         ExecutionHistory executionHistory = executionHistoryRepository.save(new ExecutionHistory(
                 mapping,
                 changeRequest.getEnvironment(),
@@ -143,7 +169,8 @@ public class MigrationExecutionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Change request not found."));
 
         executionHistory.markSuccess();
-        changeRequest.markApplied();
+        mapping.markExecuted();
+        changeRequest.markMigrationExecuted();
 
         return new MigrationExecuteResponse(
                 changeRequest.getId(),
@@ -152,7 +179,7 @@ public class MigrationExecutionService {
                 mapping.getFlywayVersion(),
                 mapping.getFileName(),
                 mapping.getFilePath(),
-                mapping.getGeneratedStatus(),
+                mapping.getMigrationStatus(),
                 executionHistory.getId(),
                 executionHistory.getExecutionStatus(),
                 executionHistory.getExecutedAt(),
@@ -161,12 +188,15 @@ public class MigrationExecutionService {
     }
 
     private void markExecutionFailure(ExecutionPreparation preparation, Exception ex) {
+        MigrationMapping mapping = migrationMappingRepository.findById(preparation.migrationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Migration mapping not found."));
         ExecutionHistory executionHistory = executionHistoryRepository.findById(preparation.executionId())
                 .orElseThrow(() -> new ResourceNotFoundException("Execution history not found."));
         ChangeRequest changeRequest = changeRequestRepository.findForUpdate(preparation.changeRequestId())
                 .orElseThrow(() -> new ResourceNotFoundException("Change request not found."));
+        mapping.markExecutionFailed();
         executionHistory.markFailure(errorCode(ex), userSafeMessage(ex), technicalMessage(ex));
-        changeRequest.markFailed();
+        changeRequest.markMigrationFailed();
     }
 
     private void runFlyway(ExecutionPreparation preparation) {
@@ -212,20 +242,29 @@ public class MigrationExecutionService {
                 accessControlService.currentUsername()
         ));
         mapping.markGenerated(checksum, filePath.toAbsolutePath().toString(), accessControlService.currentUsername());
-        changeRequest.markGenerated();
         return mapping;
     }
 
     private void validateExecutable(ChangeRequest changeRequest) {
-        if (changeRequest.getStatus() != ChangeRequestStatus.APPROVED
-                && changeRequest.getStatus() != ChangeRequestStatus.GENERATED
-                && changeRequest.getStatus() != ChangeRequestStatus.FAILED) {
-            throw new BusinessRuleViolationException("Only APPROVED, GENERATED, or FAILED change requests can be executed.");
+        String blockedReason = executionBlockedReason(changeRequest);
+        if (blockedReason != null) {
+            throw new BusinessRuleViolationException(blockedReason);
         }
         String environmentCode = changeRequest.getEnvironment().getCode().toUpperCase(Locale.ROOT);
         if (environmentCode.equals("PRD") || environmentCode.equals("PROD")) {
             throw new BusinessRuleViolationException("Automatic migration execution is disabled for production environments.");
         }
+    }
+
+    private String executionBlockedReason(ChangeRequest changeRequest) {
+        if (changeRequest.getExecutionStatus() == ExecutionStatus.REJECTED
+                || changeRequest.getMigrationStatus() == MigrationStatus.REJECTED) {
+            return "Rejected executions cannot be run again.";
+        }
+        if (!changeRequest.canExecuteMigration()) {
+            return "Only approval-approved migrations in READY or FAILED status can be executed.";
+        }
+        return null;
     }
 
     private String jdbcUrl(String dbType, String host, int port, String dbName) {

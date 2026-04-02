@@ -72,8 +72,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 datasets: datasets.map((dataset, index) => ({
                     label: dataset.label,
                     data: dataset.data,
-                    borderColor: ["#166534", "#b91c1c", "#1d4ed8"][index % 3],
-                    backgroundColor: ["#166534", "#b91c1c", "#1d4ed8"][index % 3],
+                    borderColor: ["#166534", "#b91c1c", "#7c2d12", "#1d4ed8"][index % 4],
+                    backgroundColor: ["#166534", "#b91c1c", "#7c2d12", "#1d4ed8"][index % 4],
                     borderWidth: 2,
                     tension: 0.25,
                     fill: false

@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 import com.dms.common.error.BusinessRuleViolationException;
 import com.dms.domain.access.service.AccessControlService;
 import com.dms.domain.change.entity.ChangeRequest;
-import com.dms.domain.change.entity.ChangeRequestStatus;
 import com.dms.domain.change.entity.ChangeType;
 import com.dms.domain.change.repository.ChangeRequestRepository;
 import com.dms.domain.change.repository.ChangeRequestRevisionRepository;
@@ -18,6 +17,7 @@ import com.dms.domain.project.entity.ProjectEnvironment;
 import com.dms.domain.review.dto.CompleteReviewRequest;
 import com.dms.domain.review.dto.StartReviewRequest;
 import com.dms.domain.review.entity.ChangeRequestReview;
+import com.dms.domain.review.entity.ReviewStatus;
 import com.dms.domain.review.repository.ChangeRequestReviewRepository;
 import com.dms.domain.user.entity.User;
 import com.dms.domain.user.entity.UserStatus;
@@ -72,8 +72,8 @@ class ReviewCommandServiceTest {
 
         var response = reviewCommandService.startReview(1L, new StartReviewRequest("Start review"));
 
-        assertThat(changeRequest.getStatus()).isEqualTo(ChangeRequestStatus.IN_REVIEW);
-        assertThat(response.currentStatus()).isEqualTo(ChangeRequestStatus.IN_REVIEW);
+        assertThat(changeRequest.getReviewStatus()).isEqualTo(ReviewStatus.IN_PROGRESS);
+        assertThat(response.currentStatus()).isEqualTo(ReviewStatus.IN_PROGRESS);
         verify(reviewRepository).save(any(ChangeRequestReview.class));
     }
 
@@ -84,7 +84,7 @@ class ReviewCommandServiceTest {
 
         assertThatThrownBy(() -> reviewCommandService.completeReview(1L, new CompleteReviewRequest("done")))
                 .isInstanceOf(BusinessRuleViolationException.class)
-                .hasMessageContaining("IN_REVIEW");
+                .hasMessageContaining("IN_PROGRESS");
     }
 
     private ChangeRequest requestedChangeRequest() {

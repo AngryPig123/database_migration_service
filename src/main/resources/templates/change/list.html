@@ -10,7 +10,7 @@
         <section class="page-header page-header--with-actions">
             <div>
                 <h1>Change Requests</h1>
-                <p>Track request status from draft through generated migration and execution.</p>
+                <p>Track request, review, approval, migration, and execution states independently.</p>
             </div>
             <a th:href="@{/change-requests/new}" class="button">New Change Request</a>
         </section>
@@ -23,21 +23,29 @@
                     <th>Project</th>
                     <th>Environment</th>
                     <th>Title</th>
-                    <th>Status</th>
+                    <th>Request</th>
+                    <th>Review</th>
+                    <th>Approval</th>
+                    <th>Migration</th>
+                    <th>Execution</th>
                     <th>Updated</th>
                     <th class="cell-actions">Open</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(changeRequests)}">
-                    <td colspan="7" class="empty-cell">No change requests found.</td>
+                    <td colspan="11" class="empty-cell">No change requests found.</td>
                 </tr>
                 <tr th:each="request : ${changeRequests}">
                     <td th:text="${request.requestNo}">CR-1</td>
                     <td th:text="${request.projectName}">Billing</td>
                     <td th:text="${request.environmentName}">DEV</td>
                     <td th:text="${request.title}">Title</td>
-                    <td><span class="badge" th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.status.name(), '_', '-'))}" th:text="${request.status}">DRAFT</span></td>
+                    <td><span class="badge" th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.requestStatus.name(), '_', '-'))}" th:text="${request.requestStatus}">DRAFT</span></td>
+                    <td><span class="badge" th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.reviewStatus.name(), '_', '-'))}" th:text="${request.reviewStatus}">PENDING</span></td>
+                    <td><span class="badge" th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.approvalStatus.name(), '_', '-'))}" th:text="${request.approvalStatus}">PENDING</span></td>
+                    <td><span class="badge" th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.migrationStatus.name(), '_', '-'))}" th:text="${request.migrationStatus}">READY</span></td>
+                    <td><span class="badge" th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.executionStatus.name(), '_', '-'))}" th:text="${request.executionStatus}">NOT_STARTED</span></td>
                     <td th:text="${request.updatedAtDisplay}">2026-04-02 09:00</td>
                     <td class="cell-actions">
                         <a th:href="@{|/change-requests/${request.id}|}" class="button button--secondary button--small">View</a>

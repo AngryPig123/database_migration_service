@@ -1,9 +1,13 @@
 package com.dms.domain.change.entity;
 
 import com.dms.common.jpa.BaseEntity;
+import com.dms.domain.approval.entity.ApprovalStatus;
 import com.dms.domain.project.entity.Project;
 import com.dms.domain.project.entity.ProjectEnvironment;
+import com.dms.domain.review.entity.ReviewStatus;
 import com.dms.domain.user.entity.User;
+import com.dms.domain.execution.entity.ExecutionStatus;
+import com.dms.domain.migration.entity.MigrationStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -46,6 +50,22 @@ public class ChangeRequest extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private ChangeRequestStatus status = ChangeRequestStatus.DRAFT;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private ReviewStatus reviewStatus = ReviewStatus.NOT_REQUESTED;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private ApprovalStatus approvalStatus = ApprovalStatus.NOT_REQUESTED;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private MigrationStatus migrationStatus = MigrationStatus.NOT_READY;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private ExecutionStatus executionStatus = ExecutionStatus.NOT_STARTED;
 
     @Column(nullable = false, columnDefinition = "text")
     private String currentSql;
@@ -127,6 +147,22 @@ public class ChangeRequest extends BaseEntity {
         return status;
     }
 
+    public ReviewStatus getReviewStatus() {
+        return reviewStatus;
+    }
+
+    public ApprovalStatus getApprovalStatus() {
+        return approvalStatus;
+    }
+
+    public MigrationStatus getMigrationStatus() {
+        return migrationStatus;
+    }
+
+    public ExecutionStatus getExecutionStatus() {
+        return executionStatus;
+    }
+
     public String getCurrentSql() {
         return currentSql;
     }
@@ -164,44 +200,102 @@ public class ChangeRequest extends BaseEntity {
     }
 
     public void submit() {
-        this.status = ChangeRequestStatus.REQUESTED;
+        this.status = ChangeRequestStatus.SUBMITTED;
+        this.reviewStatus = ReviewStatus.PENDING;
+        this.approvalStatus = ApprovalStatus.NOT_REQUESTED;
+        this.migrationStatus = MigrationStatus.NOT_READY;
+        this.executionStatus = ExecutionStatus.NOT_STARTED;
         this.requestedAt = Instant.now();
     }
 
     public void startReview() {
-        this.status = ChangeRequestStatus.IN_REVIEW;
+        this.reviewStatus = ReviewStatus.IN_PROGRESS;
         this.reviewedAt = Instant.now();
     }
 
     public void requestChanges() {
-        this.status = ChangeRequestStatus.CHANGES_REQUESTED;
+        this.reviewStatus = ReviewStatus.REJECTED;
+        this.approvalStatus = ApprovalStatus.NOT_REQUESTED;
         this.reviewedAt = Instant.now();
     }
 
     public void markReviewed() {
-        this.status = ChangeRequestStatus.REVIEWED;
+        this.reviewStatus = ReviewStatus.APPROVED;
+        this.approvalStatus = ApprovalStatus.PENDING;
         this.reviewedAt = Instant.now();
     }
 
     public void approve() {
-        this.status = ChangeRequestStatus.APPROVED;
+        this.approvalStatus = ApprovalStatus.APPROVED;
+        this.migrationStatus = MigrationStatus.READY;
         this.approvedAt = Instant.now();
     }
 
     public void reject() {
-        this.status = ChangeRequestStatus.REJECTED;
+        this.approvalStatus = ApprovalStatus.REJECTED;
+        this.migrationStatus = MigrationStatus.NOT_READY;
+        this.executionStatus = ExecutionStatus.NOT_STARTED;
         this.rejectedAt = Instant.now();
     }
 
-    public void markGenerated() {
-        this.status = ChangeRequestStatus.GENERATED;
+    public void markMigrationExecuting() {
+        this.migrationStatus = MigrationStatus.EXECUTING;
+        this.executionStatus = ExecutionStatus.RUNNING;
     }
 
-    public void markApplied() {
-        this.status = ChangeRequestStatus.APPLIED;
+    public void markMigrationExecuted() {
+        this.migrationStatus = MigrationStatus.EXECUTED;
+        this.executionStatus = ExecutionStatus.SUCCESS;
     }
 
-    public void markFailed() {
-        this.status = ChangeRequestStatus.FAILED;
+    public void markMigrationFailed() {
+        this.migrationStatus = MigrationStatus.FAILED;
+        this.executionStatus = ExecutionStatus.FAILED;
+    }
+
+    public void rejectExecution() {
+        this.migrationStatus = MigrationStatus.REJECTED;
+        this.executionStatus = ExecutionStatus.REJECTED;
+    }
+
+    public void cancel() {
+        this.status = ChangeRequestStatus.CANCELLED;
+        this.reviewStatus = ReviewStatus.NOT_REQUESTED;
+        this.approvalStatus = ApprovalStatus.NOT_REQUESTED;
+        this.migrationStatus = MigrationStatus.NOT_READY;
+        this.executionStatus = ExecutionStatus.NOT_STARTED;
+    }
+
+    public boolean canStartReview() {
+        return status == ChangeRequestStatus.SUBMITTED
+                && (reviewStatus == ReviewStatus.PENDING || reviewStatus == ReviewStatus.REJECTED);
+    }
+
+    public boolean canRequestChanges() {
+        return status == ChangeRequestStatus.SUBMITTED && reviewStatus == ReviewStatus.IN_PROGRESS;
+    }
+
+    public boolean canApproveReview() {
+        return status == ChangeRequestStatus.SUBMITTED && reviewStatus == ReviewStatus.IN_PROGRESS;
+    }
+
+    public boolean canApproveApproval() {
+        return status == ChangeRequestStatus.SUBMITTED && reviewStatus == ReviewStatus.APPROVED
+                && approvalStatus == ApprovalStatus.PENDING;
+    }
+
+    public boolean canRejectApproval() {
+        return canApproveApproval();
+    }
+
+    public boolean canExecuteMigration() {
+        return status == ChangeRequestStatus.SUBMITTED
+                && approvalStatus == ApprovalStatus.APPROVED
+                && (migrationStatus == MigrationStatus.READY || migrationStatus == MigrationStatus.FAILED)
+                && executionStatus != ExecutionStatus.REJECTED;
+    }
+
+    public boolean canRejectExecution() {
+        return migrationStatus == MigrationStatus.FAILED && executionStatus == ExecutionStatus.FAILED;
     }
 }

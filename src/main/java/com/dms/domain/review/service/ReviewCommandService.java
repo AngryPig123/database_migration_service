@@ -4,7 +4,6 @@ import com.dms.common.error.BusinessRuleViolationException;
 import com.dms.common.error.ResourceNotFoundException;
 import com.dms.domain.access.service.AccessControlService;
 import com.dms.domain.change.entity.ChangeRequest;
-import com.dms.domain.change.entity.ChangeRequestStatus;
 import com.dms.domain.change.repository.ChangeRequestRepository;
 import com.dms.domain.change.repository.ChangeRequestRevisionRepository;
 import com.dms.domain.review.dto.CompleteReviewRequest;
@@ -13,6 +12,7 @@ import com.dms.domain.review.dto.ReviewActionResponse;
 import com.dms.domain.review.dto.StartReviewRequest;
 import com.dms.domain.review.entity.ChangeRequestReview;
 import com.dms.domain.review.entity.ReviewType;
+import com.dms.domain.review.entity.ReviewStatus;
 import com.dms.domain.review.repository.ChangeRequestReviewRepository;
 import com.dms.domain.user.entity.User;
 import com.dms.domain.user.repository.UserRepository;
@@ -46,7 +46,7 @@ public class ReviewCommandService {
         ChangeRequest changeRequest = loadForReview(changeRequestId);
         validateStartReview(changeRequest);
         User actor = currentUser();
-        ChangeRequestStatus previousStatus = changeRequest.getStatus();
+        ReviewStatus previousStatus = changeRequest.getReviewStatus();
         changeRequest.startReview();
         ChangeRequestReview review = reviewRepository.save(new ChangeRequestReview(
                 changeRequest,
@@ -61,9 +61,9 @@ public class ReviewCommandService {
     @Transactional
     public ReviewActionResponse requestChanges(Long changeRequestId, RequestChangesRequest request) {
         ChangeRequest changeRequest = loadForReview(changeRequestId);
-        validateInReview(changeRequest, "Only IN_REVIEW requests can request changes.");
+        validateInReview(changeRequest, "Only review items in IN_PROGRESS status can be rejected.");
         User actor = currentUser();
-        ChangeRequestStatus previousStatus = changeRequest.getStatus();
+        ReviewStatus previousStatus = changeRequest.getReviewStatus();
         changeRequest.requestChanges();
         ChangeRequestReview review = reviewRepository.save(new ChangeRequestReview(
                 changeRequest,
@@ -78,9 +78,9 @@ public class ReviewCommandService {
     @Transactional
     public ReviewActionResponse completeReview(Long changeRequestId, CompleteReviewRequest request) {
         ChangeRequest changeRequest = loadForReview(changeRequestId);
-        validateInReview(changeRequest, "Only IN_REVIEW requests can be completed.");
+        validateInReview(changeRequest, "Only review items in IN_PROGRESS status can be approved.");
         User actor = currentUser();
-        ChangeRequestStatus previousStatus = changeRequest.getStatus();
+        ReviewStatus previousStatus = changeRequest.getReviewStatus();
         changeRequest.markReviewed();
         ChangeRequestReview review = reviewRepository.save(new ChangeRequestReview(
                 changeRequest,
@@ -100,14 +100,13 @@ public class ReviewCommandService {
     }
 
     private void validateStartReview(ChangeRequest changeRequest) {
-        if (changeRequest.getStatus() != ChangeRequestStatus.REQUESTED
-                && changeRequest.getStatus() != ChangeRequestStatus.CHANGES_REQUESTED) {
-            throw new BusinessRuleViolationException("Only REQUESTED or CHANGES_REQUESTED requests can start review.");
+        if (!changeRequest.canStartReview()) {
+            throw new BusinessRuleViolationException("Only submitted requests with a pending or rejected review can start review.");
         }
     }
 
     private void validateInReview(ChangeRequest changeRequest, String message) {
-        if (changeRequest.getStatus() != ChangeRequestStatus.IN_REVIEW) {
+        if (!changeRequest.canRequestChanges()) {
             throw new BusinessRuleViolationException(message);
         }
     }
@@ -125,7 +124,7 @@ public class ReviewCommandService {
     }
 
     private ReviewActionResponse toResponse(ChangeRequest changeRequest,
-                                            ChangeRequestStatus previousStatus,
+                                            ReviewStatus previousStatus,
                                             User actor,
                                             ReviewType reviewType,
                                             String comment,
@@ -135,7 +134,7 @@ public class ReviewCommandService {
                 changeRequest.getRequestNo(),
                 reviewType,
                 previousStatus,
-                changeRequest.getStatus(),
+                changeRequest.getReviewStatus(),
                 actor.getId(),
                 actor.getUsername(),
                 actor.getDisplayName(),
