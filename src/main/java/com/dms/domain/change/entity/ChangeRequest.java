@@ -151,8 +151,57 @@ public class ChangeRequest extends BaseEntity {
         return requestedAt;
     }
 
+    public Instant getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public Instant getApprovedAt() {
+        return approvedAt;
+    }
+
+    public Instant getRejectedAt() {
+        return rejectedAt;
+    }
+
     public void submit() {
         this.status = ChangeRequestStatus.REQUESTED;
         this.requestedAt = Instant.now();
+    }
+
+    public void startReview() {
+        this.status = ChangeRequestStatus.IN_REVIEW;
+        this.reviewedAt = Instant.now();
+    }
+
+    public void requestChanges() {
+        this.status = ChangeRequestStatus.CHANGES_REQUESTED;
+        this.reviewedAt = Instant.now();
+    }
+
+    public void markReviewed() {
+        this.status = ChangeRequestStatus.REVIEWED;
+        this.reviewedAt = Instant.now();
+    }
+
+    public void approve() {
+        this.status = ChangeRequestStatus.APPROVED;
+        this.approvedAt = Instant.now();
+    }
+
+    public void reject() {
+        this.status = ChangeRequestStatus.REJECTED;
+        this.rejectedAt = Instant.now();
+    }
+
+    public void markGenerated() {
+        this.status = ChangeRequestStatus.GENERATED;
+    }
+
+    public void markApplied() {
+        this.status = ChangeRequestStatus.APPLIED;
+    }
+
+    public void markFailed() {
+        this.status = ChangeRequestStatus.FAILED;
     }
 }

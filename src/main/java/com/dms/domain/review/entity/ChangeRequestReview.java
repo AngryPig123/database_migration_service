@@ -33,4 +33,40 @@ public class ChangeRequestReview extends BaseAuditEntity {
 
     @Column(nullable = false)
     private Integer reviewedRevisionNo;
+
+    protected ChangeRequestReview() {
+    }
+
+    public ChangeRequestReview(ChangeRequest changeRequest, User reviewer, ReviewType reviewType, String comment,
+                               Integer reviewedRevisionNo) {
+        this.changeRequest = changeRequest;
+        this.reviewer = reviewer;
+        this.reviewType = reviewType;
+        this.comment = comment;
+        this.reviewedRevisionNo = reviewedRevisionNo;
+    }
+
+    public Long getId() {
+        return super.getId();
+    }
+
+    public ChangeRequest getChangeRequest() {
+        return changeRequest;
+    }
+
+    public User getReviewer() {
+        return reviewer;
+    }
+
+    public ReviewType getReviewType() {
+        return reviewType;
+    }
+
+    public String getComment() {
+        return comment;
+    }
+
+    public Integer getReviewedRevisionNo() {
+        return reviewedRevisionNo;
+    }
 }

@@ -43,4 +43,32 @@ public class ChangeRequestRevision extends BaseAuditEntity {
         this.changeSummary = changeSummary;
         this.validationResult = validationResult;
     }
+
+    public Long getId() {
+        return super.getId();
+    }
+
+    public ChangeRequest getChangeRequest() {
+        return changeRequest;
+    }
+
+    public Integer getRevisionNo() {
+        return revisionNo;
+    }
+
+    public String getSqlContent() {
+        return sqlContent;
+    }
+
+    public String getSqlHash() {
+        return sqlHash;
+    }
+
+    public String getChangeSummary() {
+        return changeSummary;
+    }
+
+    public String getValidationResult() {
+        return validationResult;
+    }
 }

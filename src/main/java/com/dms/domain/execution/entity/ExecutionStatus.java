@@ -1,8 +1,8 @@
 package com.dms.domain.execution.entity;
 
 public enum ExecutionStatus {
-    PENDING,
-    APPLIED,
+    RUNNING,
+    SUCCESS,
     FAILED,
     DRIFTED
 }

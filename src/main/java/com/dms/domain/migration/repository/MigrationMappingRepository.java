@@ -8,13 +8,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface MigrationMappingRepository extends JpaRepository<MigrationMapping, Long> {
 
-    @EntityGraph(attributePaths = {"changeRequest"})
+    @EntityGraph(attributePaths = {"changeRequest", "project", "environment"})
     Optional<MigrationMapping> findByChangeRequest_Id(Long changeRequestId);
 
-    @EntityGraph(attributePaths = {"changeRequest"})
+    @EntityGraph(attributePaths = {"changeRequest", "project", "environment"})
     List<MigrationMapping> findAllByOrderByCreatedAtDesc();
 
     @Override
-    @EntityGraph(attributePaths = {"changeRequest"})
+    @EntityGraph(attributePaths = {"changeRequest", "project", "environment"})
     Optional<MigrationMapping> findById(Long id);
 }

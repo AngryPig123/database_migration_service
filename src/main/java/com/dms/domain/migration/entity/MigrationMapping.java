@@ -64,12 +64,42 @@ public class MigrationMapping extends BaseAuditEntity {
     protected MigrationMapping() {
     }
 
+    public MigrationMapping(ChangeRequest changeRequest, Project project, ProjectEnvironment environment, String flywayVersion,
+                            String flywayDescription, String fileName, String filePath, String sqlHash,
+                            String fileChecksum, MigrationGeneratedStatus generatedStatus, Instant generatedAt,
+                            String generatedBy) {
+        this.changeRequest = changeRequest;
+        this.project = project;
+        this.environment = environment;
+        this.flywayVersion = flywayVersion;
+        this.flywayDescription = flywayDescription;
+        this.fileName = fileName;
+        this.filePath = filePath;
+        this.sqlHash = sqlHash;
+        this.fileChecksum = fileChecksum;
+        this.generatedStatus = generatedStatus;
+        this.generatedAt = generatedAt;
+        this.generatedBy = generatedBy;
+    }
+
     public Long getId() {
         return super.getId();
     }
 
+    public ChangeRequest getChangeRequest() {
+        return changeRequest;
+    }
+
     public Long getChangeRequestId() {
         return changeRequest != null ? changeRequest.getId() : null;
+    }
+
+    public Project getProject() {
+        return project;
+    }
+
+    public ProjectEnvironment getEnvironment() {
+        return environment;
     }
 
     public String getFlywayVersion() {
@@ -82,6 +112,14 @@ public class MigrationMapping extends BaseAuditEntity {
 
     public String getFileName() {
         return fileName;
+    }
+
+    public String getFilePath() {
+        return filePath;
+    }
+
+    public String getSqlHash() {
+        return sqlHash;
     }
 
     public String getFileChecksum() {
@@ -102,5 +140,19 @@ public class MigrationMapping extends BaseAuditEntity {
 
     public boolean isImmutableFlag() {
         return immutableFlag;
+    }
+
+    public void markGenerated(String fileChecksum, String filePath, String generatedBy) {
+        this.generatedStatus = MigrationGeneratedStatus.GENERATED;
+        this.fileChecksum = fileChecksum;
+        this.filePath = filePath;
+        this.generatedBy = generatedBy;
+        this.generatedAt = Instant.now();
+    }
+
+    public void markGenerationFailed(String generatedBy) {
+        this.generatedStatus = MigrationGeneratedStatus.FAILED;
+        this.generatedBy = generatedBy;
+        this.generatedAt = Instant.now();
     }
 }

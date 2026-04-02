@@ -71,6 +71,36 @@ public class AccessControlService {
         }
     }
 
+    public void checkReviewRead(Long environmentId) {
+        checkEnvironmentRead(environmentId);
+    }
+
+    public void checkApprovalAction(Long projectId, Long environmentId) {
+        if (!isAdmin()) {
+            throw new AccessDeniedBusinessException("Only approval administrators can approve or reject change requests.");
+        }
+        if (environmentId != null) {
+            checkEnvironmentWrite(environmentId);
+            return;
+        }
+        if (projectId != null) {
+            checkProjectWrite(projectId);
+        }
+    }
+
+    public void checkMigrationExecution(Long projectId, Long environmentId) {
+        if (!isAdmin()) {
+            throw new AccessDeniedBusinessException("Only approval administrators can execute migrations.");
+        }
+        if (environmentId != null) {
+            checkEnvironmentWrite(environmentId);
+            return;
+        }
+        if (projectId != null) {
+            checkProjectWrite(projectId);
+        }
+    }
+
     public void checkDashboardAccess(Long projectId, Long environmentId) {
         if (isAdmin()) {
             return;
@@ -126,6 +156,10 @@ public class AccessControlService {
 
     public boolean hasProjectReadAccess(Long projectId) {
         return isAdmin() || findProjectLevel(projectId) != null;
+    }
+
+    public boolean hasEnvironmentReadAccess(Long environmentId) {
+        return isAdmin() || findEnvironmentLevel(environmentId) != null;
     }
 
     private List<Permission> currentPermissions() {

@@ -70,8 +70,8 @@ public class DashboardService {
         );
         DashboardChartResponse executionTrend = toEnumSeriesChart(
                 labels,
-                executionHistoryRepository.aggregateExecutionTrend(from, to, filters.environmentId()),
-                List.of(ExecutionStatus.APPLIED.name(), ExecutionStatus.FAILED.name(), ExecutionStatus.DRIFTED.name())
+                executionHistoryRepository.aggregateExecutionTrend(from, to, filters.projectId(), filters.environmentId()),
+                List.of(ExecutionStatus.SUCCESS.name(), ExecutionStatus.FAILED.name(), ExecutionStatus.RUNNING.name())
         );
         return new DashboardResponse(projectTrend, environmentTrend, changeRequestTrend, executionTrend);
     }

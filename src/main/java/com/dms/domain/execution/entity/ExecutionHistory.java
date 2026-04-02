@@ -64,6 +64,37 @@ public class ExecutionHistory extends BaseEntity {
     @Column(columnDefinition = "text")
     private String driftSummary;
 
+    protected ExecutionHistory() {
+    }
+
+    public ExecutionHistory(MigrationMapping migrationMapping, ProjectEnvironment environment, ExecutionStatus executionStatus,
+                            ExecutionType executionType, String flywayVersion, String flywayDescription,
+                            String executedBy, Instant executedAt, boolean success, String errorCode,
+                            String errorMessage, String rawLog, boolean driftDetected, String driftSummary) {
+        this.migrationMapping = migrationMapping;
+        this.environment = environment;
+        this.executionStatus = executionStatus;
+        this.executionType = executionType;
+        this.flywayVersion = flywayVersion;
+        this.flywayDescription = flywayDescription;
+        this.executedBy = executedBy;
+        this.executedAt = executedAt;
+        this.success = success;
+        this.errorCode = errorCode;
+        this.errorMessage = errorMessage;
+        this.rawLog = rawLog;
+        this.driftDetected = driftDetected;
+        this.driftSummary = driftSummary;
+    }
+
+    public Long getId() {
+        return super.getId();
+    }
+
+    public MigrationMapping getMigrationMapping() {
+        return migrationMapping;
+    }
+
     public ProjectEnvironment getEnvironment() {
         return environment;
     }
@@ -106,5 +137,32 @@ public class ExecutionHistory extends BaseEntity {
 
     public boolean isDriftDetected() {
         return driftDetected;
+    }
+
+    public void markRunning() {
+        this.executionStatus = ExecutionStatus.RUNNING;
+        this.executedAt = Instant.now();
+        this.success = false;
+    }
+
+    public void markSuccess() {
+        this.executionStatus = ExecutionStatus.SUCCESS;
+        this.executedAt = Instant.now();
+        this.success = true;
+        this.errorCode = null;
+        this.errorMessage = null;
+    }
+
+    public void markFailure(String errorCode, String errorMessage, String rawLog) {
+        this.executionStatus = ExecutionStatus.FAILED;
+        this.executedAt = Instant.now();
+        this.success = false;
+        this.errorCode = errorCode;
+        this.errorMessage = errorMessage;
+        this.rawLog = rawLog;
+    }
+
+    public void updateFlywayInstalledRank(Integer flywayInstalledRank) {
+        this.flywayInstalledRank = flywayInstalledRank;
     }
 }
