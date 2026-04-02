@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Login')}"></head>
+<body class="login-page">
+<main class="login-layout">
+    <section class="login-panel">
+        <p class="login-panel__eyebrow">Centralized governance</p>
+        <h1>Database Migration Service</h1>
+        <p>Manage DB environments, change requests, approvals, migrations, and execution history in one place.</p>
+        <ul class="login-panel__bullets">
+            <li>Project and environment scoped access control</li>
+            <li>SQL validation before review and approval</li>
+            <li>Traceability from request to execution history</li>
+        </ul>
+    </section>
+    <section class="login-card">
+        <h2>Sign in</h2>
+        <p class="panel-caption">Use a development profile account to test role-based access quickly.</p>
+        <div th:if="${param.error}" class="alert alert--danger">Check the username or password and try again.</div>
+        <form th:action="@{/login}" method="post" class="form-grid" data-prevent-double-submit>
+            <div class="form-field">
+                <label for="username">Username</label>
+                <input id="username" name="username" class="input" autocomplete="username">
+            </div>
+            <div class="form-field">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" class="input" autocomplete="current-password">
+            </div>
+            <button type="submit" class="button" data-loading-text="Signing in...">Sign in</button>
+        </form>
+        <div class="login-hint">
+            <strong>Dev accounts</strong>
+            <p>admin / admin1234, developer / dev1234, guest / guest1234</p>
+        </div>
+    </section>
+</main>
+</body>
+</html>

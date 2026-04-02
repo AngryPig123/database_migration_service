@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: database_migration_service
+  thymeleaf:
+    cache: false
+  datasource:
+    url: jdbc:postgresql://localhost:5432/dms
+    username: dms
+    password: dms
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+  mvc:
+    hiddenmethod:
+      filter:
+        enabled: true
+
+server:
+  error:
+    whitelabel:
+      enabled: false

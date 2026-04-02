@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <section class="page-header">
+            <h1>Permission Guide</h1>
+            <p>Use this guide when deciding which users can only view resources and which users can modify them.</p>
+        </section>
+
+        <section class="panel">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Level</th>
+                    <th>What the user can do</th>
+                    <th>Recommended use</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td><span class="badge badge--permission">READ</span></td>
+                    <td>View project details, DB environment information, and request status.</td>
+                    <td>For auditors, viewers, or consumers who must not change data.</td>
+                </tr>
+                <tr>
+                    <td><span class="badge badge--permission">WRITE</span></td>
+                    <td>Create and update DB environments, create change requests, and run environment actions allowed by policy.</td>
+                    <td>For engineers or operators who prepare and maintain operational settings.</td>
+                </tr>
+                <tr>
+                    <td><span class="badge badge--permission">ADMIN</span></td>
+                    <td>Perform all WRITE actions and manage permissions or high-impact administrative operations.</td>
+                    <td>For trusted service owners and platform administrators.</td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+</body>
+</html>

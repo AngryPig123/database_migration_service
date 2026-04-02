@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <div th:replace="~{fragments/flash-message :: flashMessage}"></div>
+        <section class="page-header page-header--with-actions">
+            <div>
+                <h1>Permission Management</h1>
+                <p>Assign project and DB environment access by user. Frontend visibility is only a convenience; backend authorization remains the source of truth.</p>
+            </div>
+            <a th:href="@{/admin/permission-guide}" class="button button--secondary">Permission Guide</a>
+        </section>
+
+        <section class="split-panel split-panel--sidebar-wide">
+            <div class="panel">
+                <h2>Assign Permission</h2>
+                <form method="get" th:action="@{/admin/permissions}" class="form-grid">
+                    <div class="form-field">
+                        <label for="userIdSearch">User</label>
+                        <select id="userIdSearch" name="userId" class="input" onchange="this.form.submit()">
+                            <option value="">Select a user</option>
+                            <option th:each="user : ${users}" th:value="${user.id}" th:selected="${selectedUserId != null and selectedUserId == user.id}" th:text="${user.username + ' / ' + user.displayName}">admin / Admin</option>
+                        </select>
+                    </div>
+                </form>
+
+                <form th:action="@{/admin/permissions}" th:object="${permissionForm}" method="post" class="form-grid permission-form js-permission-form" data-prevent-double-submit>
+                    <div th:replace="~{fragments/form-errors :: globalErrors}"></div>
+                    <input type="hidden" th:field="*{userId}">
+
+                    <div class="form-field">
+                        <label for="projectId">Project Scope</label>
+                        <select id="projectId" th:field="*{projectId}" class="input js-permission-project">
+                            <option value="">Select a project</option>
+                            <option th:each="project : ${projects}" th:value="${project.id}" th:text="${project.name}">Project</option>
+                        </select>
+                        <p class="field-error" th:if="${#fields.hasErrors('projectId')}" th:errors="*{projectId}"></p>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="environmentId">Environment Scope</label>
+                        <select id="environmentId" th:field="*{environmentId}" class="input js-permission-environment">
+                            <option value="">Project-level permission only</option>
+                            <option th:each="environment : ${environments}"
+                                    th:value="${environment.id}"
+                                    th:attr="data-project-id=${environment.project.id}"
+                                    th:text="${environment.project.code + ' / ' + environment.name}">
+                                Environment
+                            </option>
+                        </select>
+                        <p class="field-help">Select an environment only when access must be narrower than the project scope.</p>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="permissionLevel">Permission Level</label>
+                        <select id="permissionLevel" th:field="*{permissionLevel}" class="input">
+                            <option th:each="level : ${permissionLevels}" th:value="${level}" th:text="${level}">READ</option>
+                        </select>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="button" th:disabled="${selectedUserId == null}" data-loading-text="Saving permission...">Save Permission</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2>Assigned Permissions</h2>
+                        <p class="panel-caption">Current permissions for the selected user.</p>
+                    </div>
+                    <span class="stats-pill" th:text="${selectedUserId == null ? 'Select a user' : #lists.size(selectedPermissions) + ' assigned'}">0 assigned</span>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Project</th>
+                        <th>Environment</th>
+                        <th>Level</th>
+                        <th>Status</th>
+                        <th class="cell-actions">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(selectedPermissions)}">
+                        <td colspan="5" class="empty-cell">No permissions found for the selected user.</td>
+                    </tr>
+                    <tr th:each="permission : ${selectedPermissions}">
+                        <td th:text="${permission.projectId}">1</td>
+                        <td th:text="${permission.environmentId} ?: 'Project scope'">10</td>
+                        <td><span class="badge badge--permission" th:text="${permission.permissionLevel}">READ</span></td>
+                        <td th:text="${permission.useYn == 'Y' ? 'Active' : 'Archived'}">Active</td>
+                        <td class="cell-actions">
+                            <form th:action="@{|/admin/permissions/${permission.permissionId}/delete|}" method="post" class="inline-form" data-prevent-double-submit>
+                                <input type="hidden" name="userId" th:value="${selectedUserId}">
+                                <button type="submit" class="button button--danger button--small" data-confirm="Revoke this permission from the selected user?" data-loading-text="Revoking...">Revoke</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+<script defer th:src="@{/js/admin-permissions.js}"></script>
+</body>
+</html>

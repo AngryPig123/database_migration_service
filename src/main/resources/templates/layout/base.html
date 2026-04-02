@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <div th:replace="~{fragments/flash-message :: flashMessage}"></div>
+        <div th:insert="${contentTemplate}"></div>
+    </main>
+</div>
+</body>
+</html>

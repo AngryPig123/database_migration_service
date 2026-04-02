@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <section class="page-header"><h1>실행 이력</h1></section>
+        <section class="panel">
+            <table class="data-table">
+                <thead><tr><th>Status</th><th>Version</th><th>실행자</th></tr></thead>
+                <tbody>
+                <tr th:each="execution : ${executions}">
+                    <td th:text="${execution.executionStatus}">PENDING</td>
+                    <td th:text="${execution.flywayVersion}">V1</td>
+                    <td th:text="${execution.executedBy}">system</td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+</body>
+</html>

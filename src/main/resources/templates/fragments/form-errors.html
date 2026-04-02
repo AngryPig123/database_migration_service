@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="globalErrors" th:if="${#fields.hasGlobalErrors()}" class="alert alert--danger">
+    <p th:each="err : ${#fields.globalErrors()}" th:text="${err}">Error</p>
+</div>
+</body>
+</html>

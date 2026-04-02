@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="breadcrumb(items)" class="breadcrumb">
+    <span th:each="item, itemStat : ${items}">
+        <span th:text="${item}">항목</span>
+        <span th:if="${!itemStat.last}"> / </span>
+    </span>
+</nav>
+</body>
+</html>

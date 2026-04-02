@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <section class="page-header"><h1>리뷰함</h1></section>
+        <section class="panel">
+            <ul>
+                <li th:each="request : ${changeRequests}">
+                    <a th:href="@{|/reviews/${request.id}|}" th:text="${request.requestNo}">리뷰</a>
+                </li>
+            </ul>
+        </section>
+    </main>
+</div>
+</body>
+</html>

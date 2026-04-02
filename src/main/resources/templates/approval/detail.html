@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <section class="page-header"><h1>승인 처리</h1></section>
+        <section class="panel">
+            <div class="alert alert--warning">요청자 본인은 승인할 수 없도록 서버 정책이 적용됩니다.</div>
+            <h2 th:text="${changeRequest.requestNo}">CR-1</h2>
+            <pre class="sql-box" th:text="${changeRequest.currentSql}">SQL</pre>
+        </section>
+    </main>
+</div>
+</body>
+</html>

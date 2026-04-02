@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="flashMessage">
+    <div th:if="${param.error}" class="alert alert--danger">The request could not be processed.</div>
+    <div th:if="${param.logout}" class="alert alert--info">You have been signed out.</div>
+    <div th:if="${successMessage}" class="alert alert--success" th:text="${successMessage}">Success</div>
+    <div th:if="${errorMessage}" class="alert alert--danger" th:text="${errorMessage}">Error</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside th:fragment="sidebar(activeMenu)" class="app-sidebar">
+    <div class="app-sidebar__brand">
+        <span class="app-sidebar__logo">DMS</span>
+        <span class="app-sidebar__subtitle">DB governance</span>
+    </div>
+    <nav class="app-sidebar__nav">
+        <a th:each="menu : ${sideMenus}"
+           th:href="${menu.path}"
+           th:text="${menu.label}"
+           th:classappend="${activeMenu == menu.key} ? ' is-active' : ''">Menu</a>
+    </nav>
+</aside>
+</body>
+</html>

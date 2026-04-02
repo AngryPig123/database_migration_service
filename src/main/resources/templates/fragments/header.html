@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header th:fragment="header" class="app-header">
+    <div>
+        <div class="app-header__eyebrow">Operations Console</div>
+        <div class="app-header__title">Database Migration Service</div>
+    </div>
+    <div class="app-header__actions">
+        <span class="app-header__user" th:text="${currentUsername}">user</span>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="button button--secondary">Sign out</button>
+        </form>
+    </div>
+</header>
+</body>
+</html>

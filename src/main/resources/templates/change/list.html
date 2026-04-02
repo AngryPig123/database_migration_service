@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <div th:replace="~{fragments/flash-message :: flashMessage}"></div>
+        <section class="page-header page-header--with-actions">
+            <div>
+                <h1>Change Requests</h1>
+                <p>Track request status from draft through generated migration and execution.</p>
+            </div>
+            <a th:href="@{/change-requests/new}" class="button">New Change Request</a>
+        </section>
+
+        <section class="panel">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Request No</th>
+                    <th>Project</th>
+                    <th>Environment</th>
+                    <th>Title</th>
+                    <th>Status</th>
+                    <th>Updated</th>
+                    <th class="cell-actions">Open</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(changeRequests)}">
+                    <td colspan="7" class="empty-cell">No change requests found.</td>
+                </tr>
+                <tr th:each="request : ${changeRequests}">
+                    <td th:text="${request.requestNo}">CR-1</td>
+                    <td th:text="${request.project.name}">Billing</td>
+                    <td th:text="${request.environment.name}">DEV</td>
+                    <td th:text="${request.title}">Title</td>
+                    <td><span class="badge" th:classappend="' state-' + #strings.toLowerCase(#strings.replace(request.status.name(), '_', '-'))" th:text="${request.status}">DRAFT</span></td>
+                    <td th:text="${#temporals.format(request.updatedAt, 'yyyy-MM-dd HH:mm')}">2026-04-02 09:00</td>
+                    <td class="cell-actions">
+                        <a th:href="@{|/change-requests/${request.id}|}" class="button button--secondary button--small">View</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <div th:replace="~{fragments/flash-message :: flashMessage}"></div>
+        <section class="page-header page-header--with-actions">
+            <div>
+                <h1>Project Management</h1>
+                <p>Create projects, update metadata, and archive projects from the active list.</p>
+            </div>
+            <span class="panel-caption">Archived projects are hidden from active lists and can be recovered later from the database.</span>
+        </section>
+
+        <section class="split-panel split-panel--sidebar-wide">
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2 th:text="${projectForm.projectId == null ? 'Create Project' : 'Edit Project'}">Create Project</h2>
+                        <p class="panel-caption" th:text="${projectForm.projectId == null ? 'Only administrators can create projects.' : 'Project code is fixed after creation.'}">
+                            Description
+                        </p>
+                    </div>
+                    <a th:if="${projectForm.projectId != null}" th:href="@{/projects}" class="button button--ghost button--small">Reset</a>
+                </div>
+
+                <div th:if="${!canCreateProject and projectForm.projectId == null}" class="alert alert--info">
+                    Only administrators can create new projects. You can still view projects you already have access to.
+                </div>
+
+                <form th:action="@{/projects/save}" th:object="${projectForm}" method="post" class="form-grid" data-prevent-double-submit>
+                    <div th:replace="~{fragments/form-errors :: globalErrors}"></div>
+                    <input type="hidden" th:field="*{projectId}">
+
+                    <div class="form-field">
+                        <label for="projectCode">Project Code</label>
+                        <input id="projectCode"
+                               th:field="*{projectCode}"
+                               class="input"
+                               placeholder="BILLING"
+                               th:readonly="${projectForm.projectId != null}">
+                        <p class="field-help">Use a stable code. It is used in request numbering and migration naming.</p>
+                        <p class="field-error" th:if="${#fields.hasErrors('projectCode')}" th:errors="*{projectCode}"></p>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="projectName">Project Name</label>
+                        <input id="projectName" th:field="*{projectName}" class="input" placeholder="Billing Service">
+                        <p class="field-error" th:if="${#fields.hasErrors('projectName')}" th:errors="*{projectName}"></p>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="description">Description</label>
+                        <textarea id="description" th:field="*{description}" class="input input--textarea" placeholder="Describe the project scope and operational context"></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit"
+                                class="button"
+                                th:disabled="${projectForm.projectId == null and !canCreateProject}"
+                                data-loading-text="Saving project...">
+                            <span th:text="${projectForm.projectId == null ? 'Create Project' : 'Save Changes'}">Save</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2>Project List</h2>
+                        <p class="panel-caption">Only active projects are displayed.</p>
+                    </div>
+                    <span class="stats-pill" th:text="'Total ' + #lists.size(projects)">Total 0</span>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                        <th class="cell-actions">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(projects)}">
+                        <td colspan="5" class="empty-cell">No active projects found.</td>
+                    </tr>
+                    <tr th:each="project : ${projects}">
+                        <td th:text="${project.code}">BILLING</td>
+                        <td th:text="${project.name}">Billing Service</td>
+                        <td th:text="${project.description} ?: '-'">Description</td>
+                        <td><span class="badge badge--active">Active</span></td>
+                        <td class="cell-actions">
+                            <a th:href="@{|/projects/${project.id}|}" class="button button--secondary button--small">Manage Environments</a>
+                            <a th:if="${#lists.contains(writableProjectIds, project.id)}"
+                               th:href="@{|/projects?editProjectId=${project.id}|}"
+                               class="button button--ghost button--small">
+                                Edit
+                            </a>
+                            <form th:if="${#lists.contains(writableProjectIds, project.id)}"
+                                  th:action="@{|/projects/${project.id}/delete|}"
+                                  method="post"
+                                  class="inline-form"
+                                  data-prevent-double-submit>
+                                <button type="submit"
+                                        class="button button--danger button--small"
+                                        data-confirm="Archive this project? It will be removed from active lists, but no underlying databases will be deleted."
+                                        data-loading-text="Archiving...">
+                                    Archive
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

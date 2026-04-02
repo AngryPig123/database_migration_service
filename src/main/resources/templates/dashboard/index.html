@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <div th:replace="~{fragments/flash-message :: flashMessage}"></div>
+        <section class="page-header page-header--with-actions">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Review operational trends for projects, DB environment connectivity, change requests, and execution history.</p>
+            </div>
+            <span class="panel-caption" th:if="${dashboardScopeRequired}">Select a project or environment filter before loading dashboard data.</span>
+        </section>
+
+        <section class="summary-grid">
+            <div class="panel panel--compact">
+                <h3>Projects</h3>
+                <strong th:text="${summary.projectCount}">0</strong>
+            </div>
+            <div class="panel panel--compact">
+                <h3>Change Requests</h3>
+                <strong th:text="${summary.changeRequestCount}">0</strong>
+            </div>
+            <div class="panel panel--compact">
+                <h3>Executions</h3>
+                <strong th:text="${summary.executionCount}">0</strong>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Filters</h2>
+                    <p class="panel-caption">Line charts are aggregated by day. Use filters to scope the trend window.</p>
+                </div>
+            </div>
+            <form class="form-grid form-grid--4 js-dashboard-filter" th:attr="data-dashboard-url=@{/api/dashboard}">
+                <div class="form-field">
+                    <label for="dashboardFrom">From</label>
+                    <input id="dashboardFrom" type="date" name="from" class="input" th:value="${defaultFrom}">
+                </div>
+                <div class="form-field">
+                    <label for="dashboardTo">To</label>
+                    <input id="dashboardTo" type="date" name="to" class="input" th:value="${defaultTo}">
+                </div>
+                <div class="form-field">
+                    <label for="dashboardProject">Project</label>
+                    <select id="dashboardProject" name="projectId" class="input js-dashboard-project">
+                        <option value="">All accessible projects</option>
+                        <option th:each="project : ${projects}" th:value="${project.id}" th:selected="${defaultProjectId != null and defaultProjectId == project.id}" th:text="${project.name}">Project</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="dashboardEnvironment">Environment</label>
+                    <select id="dashboardEnvironment" name="environmentId" class="input js-dashboard-environment">
+                        <option value="">All accessible environments</option>
+                        <option th:each="environment : ${environments}"
+                                th:value="${environment.id}"
+                                th:attr="data-project-id=${environment.project.id}"
+                                th:selected="${defaultEnvironmentId != null and defaultEnvironmentId == environment.id}"
+                                th:text="${environment.project.code + ' / ' + environment.name}">
+                            Environment
+                        </option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="button" data-loading-text="Loading charts...">Apply Filters</button>
+                </div>
+            </form>
+        </section>
+
+        <div class="alert alert--danger is-hidden js-dashboard-error"></div>
+
+        <section class="chart-grid js-dashboard-root">
+            <article class="panel chart-panel">
+                <div class="panel-header"><h2>Project Trend</h2><span class="panel-caption">X: day / Y: active project registrations</span></div>
+                <div class="chart-state is-hidden js-chart-empty">No project trend data available for the selected period.</div>
+                <canvas id="projectTrendChart" height="120"></canvas>
+            </article>
+            <article class="panel chart-panel">
+                <div class="panel-header"><h2>DB Environment Connectivity</h2><span class="panel-caption">X: day / Y: connection test results</span></div>
+                <div class="chart-state is-hidden js-chart-empty">No connection test data available for the selected period.</div>
+                <canvas id="environmentTrendChart" height="120"></canvas>
+            </article>
+            <article class="panel chart-panel">
+                <div class="panel-header"><h2>Change Request Trend</h2><span class="panel-caption">X: day / Y: requests by status</span></div>
+                <div class="chart-state is-hidden js-chart-empty">No change request data available for the selected period.</div>
+                <canvas id="changeRequestTrendChart" height="120"></canvas>
+            </article>
+            <article class="panel chart-panel">
+                <div class="panel-header"><h2>Execution Trend</h2><span class="panel-caption">X: day / Y: execution results by status</span></div>
+                <div class="chart-state is-hidden js-chart-empty">No execution data available for the selected period.</div>
+                <canvas id="executionTrendChart" height="120"></canvas>
+            </article>
+        </section>
+    </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script defer th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

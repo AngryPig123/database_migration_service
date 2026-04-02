@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <section class="page-header"><h1>Migration</h1></section>
+        <section class="panel">
+            <table class="data-table">
+                <thead><tr><th>Version</th><th>파일명</th><th>상세</th></tr></thead>
+                <tbody>
+                <tr th:each="migration : ${migrations}">
+                    <td th:text="${migration.flywayVersion}">V1</td>
+                    <td th:text="${migration.fileName}">file.sql</td>
+                    <td><a th:href="@{|/migrations/${migration.id}|}">보기</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+</body>
+</html>

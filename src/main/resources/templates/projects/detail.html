@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <div th:replace="~{fragments/flash-message :: flashMessage}"></div>
+        <section class="page-header page-header--with-actions">
+            <div>
+                <h1 th:text="${project.name}">Project</h1>
+                <p th:text="${project.code + ' · ' + (project.description ?: 'No description')}">Project summary</p>
+            </div>
+            <a th:href="@{/projects}" class="button button--secondary">Back to Projects</a>
+        </section>
+
+        <section class="split-panel split-panel--sidebar-wide">
+            <div class="panel" id="environment-form-panel">
+                <div class="panel-header">
+                    <div>
+                        <h2 th:text="${environmentForm.environmentId == null ? 'Create DB Environment' : 'Edit DB Environment'}">Create DB Environment</h2>
+                        <p class="panel-caption">
+                            Use <strong>Test Connection</strong> to verify credentials without saving, or enable save-time validation to block saving when the connection fails.
+                        </p>
+                    </div>
+                    <a th:if="${environmentForm.environmentId != null}" th:href="@{|/projects/${project.id}|}" class="button button--ghost button--small">Reset</a>
+                </div>
+
+                <div th:if="${!canManageEnvironment}" class="alert alert--info">
+                    You can view environments for this project, but create, update, archive, and test actions are disabled without WRITE or ADMIN access.
+                </div>
+
+                <form th:action="@{|/projects/${project.id}/environments/save|}"
+                      th:object="${environmentForm}"
+                      method="post"
+                      class="form-grid js-environment-form"
+                      th:attr="data-test-url=@{/api/environments/connection-test}"
+                      data-prevent-double-submit>
+                    <div th:replace="~{fragments/form-errors :: globalErrors}"></div>
+                    <input type="hidden" th:field="*{environmentId}">
+
+                    <div class="form-grid form-grid--2">
+                        <div class="form-field">
+                            <label for="envCode">Environment Code</label>
+                            <input id="envCode" th:field="*{envCode}" class="input" placeholder="DEV" th:readonly="${environmentForm.environmentId != null}">
+                            <p class="field-help">The code is fixed after creation.</p>
+                            <p class="field-error" th:if="${#fields.hasErrors('envCode')}" th:errors="*{envCode}"></p>
+                        </div>
+                        <div class="form-field">
+                            <label for="envName">Environment Name</label>
+                            <input id="envName" th:field="*{envName}" class="input" placeholder="Development">
+                            <p class="field-error" th:if="${#fields.hasErrors('envName')}" th:errors="*{envName}"></p>
+                        </div>
+                        <div class="form-field">
+                            <label for="dbType">DB Type</label>
+                            <input id="dbType" th:field="*{dbType}" class="input" placeholder="POSTGRESQL">
+                            <p class="field-error" th:if="${#fields.hasErrors('dbType')}" th:errors="*{dbType}"></p>
+                        </div>
+                        <div class="form-field">
+                            <label for="host">Host</label>
+                            <input id="host" th:field="*{host}" class="input" placeholder="127.0.0.1">
+                            <p class="field-error" th:if="${#fields.hasErrors('host')}" th:errors="*{host}"></p>
+                        </div>
+                        <div class="form-field">
+                            <label for="port">Port</label>
+                            <input id="port" th:field="*{port}" type="number" class="input" placeholder="5432">
+                            <p class="field-error" th:if="${#fields.hasErrors('port')}" th:errors="*{port}"></p>
+                        </div>
+                        <div class="form-field">
+                            <label for="dbName">DB Name</label>
+                            <input id="dbName" th:field="*{dbName}" class="input" placeholder="billing_dev">
+                            <p class="field-error" th:if="${#fields.hasErrors('dbName')}" th:errors="*{dbName}"></p>
+                        </div>
+                        <div class="form-field">
+                            <label for="username">Username</label>
+                            <input id="username" th:field="*{username}" class="input" placeholder="db_user">
+                            <p class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></p>
+                        </div>
+                        <div class="form-field">
+                            <label for="password">Password</label>
+                            <input id="password" th:field="*{password}" type="password" class="input" placeholder="********">
+                            <p class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></p>
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="description">Description</label>
+                        <textarea id="description" th:field="*{description}" class="input input--textarea" placeholder="Operational notes or usage constraints"></textarea>
+                    </div>
+
+                    <div class="checkbox-row">
+                        <label class="checkbox">
+                            <input type="checkbox" th:field="*{runConnectionTestOnSave}">
+                            <span>Run connection test during save</span>
+                        </label>
+                        <p class="field-help">When selected, save will fail if the database connection test fails.</p>
+                    </div>
+
+                    <div class="test-panel">
+                        <button type="button" class="button button--secondary js-form-connection-test" th:disabled="${!canManageEnvironment}" data-loading-text="Testing connection...">Test Connection</button>
+                        <div class="test-result js-form-connection-result">Connection status will appear here.</div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="button" th:disabled="${!canManageEnvironment}" data-loading-text="Saving environment...">
+                            <span th:text="${environmentForm.environmentId == null ? 'Save Environment' : 'Save Changes'}">Save</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2>DB Environment List</h2>
+                        <p class="panel-caption">Archive hides an environment from active lists. It does not delete the actual database.</p>
+                    </div>
+                    <span class="stats-pill" th:text="'Total ' + #lists.size(environments)">Total 0</span>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>Connection</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                        <th class="cell-actions">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(environments)}">
+                        <td colspan="6" class="empty-cell">No active DB environments found for this project.</td>
+                    </tr>
+                    <tr th:each="env : ${environments}">
+                        <td th:text="${env.code}">DEV</td>
+                        <td th:text="${env.name}">Development</td>
+                        <td th:text="${env.dbType + ' · ' + env.host + ':' + env.port + '/' + env.dbName}">POSTGRESQL</td>
+                        <td th:text="${env.description} ?: '-'">Description</td>
+                        <td><span class="badge badge--active">Active</span></td>
+                        <td class="cell-actions">
+                            <button type="button"
+                                    class="button button--secondary button--small js-connection-test"
+                                    th:attr="data-test-url=@{|/api/environments/${env.id}/connection-test|}"
+                                    th:disabled="${!canManageEnvironment}">
+                                Test
+                            </button>
+                            <a th:if="${canManageEnvironment}"
+                               th:href="@{|/projects/${project.id}?editEnvironmentId=${env.id}#environment-form-panel|}"
+                               class="button button--ghost button--small">
+                                Edit
+                            </a>
+                            <form th:if="${canManageEnvironment}"
+                                  th:action="@{|/projects/${project.id}/environments/${env.id}/delete|}"
+                                  method="post"
+                                  class="inline-form"
+                                  data-prevent-double-submit>
+                                <button type="submit"
+                                        class="button button--danger button--small"
+                                        data-confirm="Archive this DB environment? It will disappear from active lists, but the real database will remain untouched."
+                                        data-loading-text="Archiving...">
+                                    Archive
+                                </button>
+                            </form>
+                            <div class="test-result js-connection-result">Idle</div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+<script defer th:src="@{/js/project-detail.js}"></script>
+</body>
+</html>

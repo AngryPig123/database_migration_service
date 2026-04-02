@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <section class="page-header page-header--with-actions">
+            <div>
+                <h1>New Change Request</h1>
+                <p>Create a draft, validate SQL, and submit only when all field-level rules pass.</p>
+            </div>
+            <a th:href="@{/change-requests}" class="button button--secondary">Back to List</a>
+        </section>
+
+        <section class="panel">
+            <div class="alert alert--danger is-hidden js-form-global-error"></div>
+            <div class="alert alert--success is-hidden js-form-success"></div>
+
+            <form class="form-layout js-change-request-form"
+                  th:attr="data-validate-url=@{/api/change-requests/validate},data-submit-url=@{/api/change-requests}">
+                <div class="form-grid form-grid--2">
+                    <div class="form-field">
+                        <label for="projectId">Project</label>
+                        <select id="projectId" name="projectId" class="input js-project-select">
+                            <option value="">Select a project</option>
+                            <option th:each="project : ${projects}" th:value="${project.id}" th:text="${project.name}">Project</option>
+                        </select>
+                        <p class="field-error js-field-error" data-field="projectId"></p>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="environmentId">DB Environment</label>
+                        <select id="environmentId" name="environmentId" class="input js-environment-select">
+                            <option value="">Select an environment</option>
+                            <option th:each="environment : ${environments}"
+                                    th:value="${environment.id}"
+                                    th:attr="data-project-id=${environment.project.id}"
+                                    th:text="${environment.project.code + ' / ' + environment.name}">
+                                Environment
+                            </option>
+                        </select>
+                        <p class="field-error js-field-error" data-field="environmentId"></p>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="title">Title</label>
+                        <input id="title" name="title" class="input" maxlength="200" placeholder="Add customer audit column">
+                        <p class="field-error js-field-error" data-field="title"></p>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="changeType">Change Type</label>
+                        <select id="changeType" name="changeType" class="input">
+                            <option value="">Select a type</option>
+                            <option th:each="type : ${changeTypes}" th:value="${type}" th:text="${type}">DDL</option>
+                        </select>
+                        <p class="field-error js-field-error" data-field="changeType"></p>
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" class="input input--textarea" placeholder="Explain what this request changes and why it is needed."></textarea>
+                    <p class="field-error js-field-error" data-field="description"></p>
+                </div>
+
+                <div class="form-field">
+                    <label for="sqlContent">SQL</label>
+                    <textarea id="sqlContent" name="sqlContent" class="input sql-box js-sql-editor" placeholder="create table sample (...);"></textarea>
+                    <p class="field-help">Validation checks syntax shape, dangerous statements, and selected environment consistency before submission.</p>
+                    <p class="field-error js-field-error" data-field="sqlContent"></p>
+                </div>
+
+                <div class="form-grid form-grid--2">
+                    <div class="form-field">
+                        <label for="rollbackPlan">Rollback Plan</label>
+                        <textarea id="rollbackPlan" name="rollbackPlan" class="input input--textarea" placeholder="Describe how this change can be rolled back."></textarea>
+                        <p class="field-error js-field-error" data-field="rollbackPlan"></p>
+                    </div>
+                    <div class="form-field">
+                        <label for="impactSummary">Impact Summary</label>
+                        <textarea id="impactSummary" name="impactSummary" class="input input--textarea" placeholder="Summarize impacted tables, jobs, or downstream services."></textarea>
+                        <p class="field-error js-field-error" data-field="impactSummary"></p>
+                    </div>
+                </div>
+
+                <div class="form-field">
+                    <label for="ticketRef">Ticket Reference</label>
+                    <input id="ticketRef" name="ticketRef" class="input" maxlength="100" placeholder="OPS-1234">
+                    <p class="field-error js-field-error" data-field="ticketRef"></p>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="button button--secondary js-validate-button" data-loading-text="Validating...">Validate</button>
+                    <button type="button" class="button button--ghost js-save-draft-button" data-loading-text="Saving draft...">Save Draft</button>
+                    <button type="button" class="button js-submit-button" data-loading-text="Submitting request...">Validate and Submit</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+<script defer th:src="@{/js/change-request-form.js}"></script>
+</body>
+</html>
