@@ -5,6 +5,7 @@ import com.dms.domain.access.entity.PermissionLevel;
 import com.dms.domain.access.mapper.PermissionMapper;
 import com.dms.domain.access.service.AccessControlService;
 import com.dms.domain.access.service.PermissionService;
+import com.dms.common.error.RequestValidationException;
 import com.dms.domain.project.service.ProjectQueryService;
 import com.dms.domain.user.mapper.UserMapper;
 import com.dms.domain.user.service.UserApiService;
@@ -88,8 +89,13 @@ public class AdminController {
         if (bindingResult.hasErrors()) {
             return permissions(form.getUserId(), model);
         }
-        permissionService.create(form.getUserId(),
-                new PermissionRequest(form.getProjectId(), form.getEnvironmentId(), form.getPermissionLevel()));
+        try {
+            permissionService.create(form.getUserId(),
+                    new PermissionRequest(form.getProjectId(), form.getEnvironmentId(), form.getPermissionLevel()));
+        } catch (RequestValidationException ex) {
+            ex.getFieldErrors().forEach(error -> bindingResult.rejectValue(error.field(), error.code(), error.message()));
+            return permissions(form.getUserId(), model);
+        }
         redirectAttributes.addFlashAttribute("successMessage", "Permission saved successfully.");
         return "redirect:/admin/permissions?userId=" + form.getUserId();
     }

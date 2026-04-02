@@ -20,6 +20,7 @@ public class GlobalViewAdvice {
         menus.add(new MenuItem("approvals", "Approvals", "/approvals/pending"));
         menus.add(new MenuItem("migrations", "Migrations", "/migrations"));
         menus.add(new MenuItem("executions", "Executions", "/executions"));
+        menus.add(new MenuItem("help", "Help", "/help"));
         if (isAdmin) {
             menus.add(new MenuItem("admin", "Admin", "/admin/permissions"));
         }

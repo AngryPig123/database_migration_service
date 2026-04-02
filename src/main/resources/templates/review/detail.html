@@ -14,14 +14,31 @@
         <div class="alert alert--danger is-hidden js-review-error"></div>
 
         <section class="panel stack js-review-detail-root"
-                 th:attr="data-detail-url=${reviewDetailApiUrl},data-change-request-id=${changeRequestId}">
+                 th:attr="data-detail-url=${reviewDetailApiUrl},
+                          data-change-request-id=${changeRequestId},
+                          data-start-review-url=@{|/api/reviews/${changeRequestId}/start|},
+                          data-request-changes-url=@{|/api/reviews/${changeRequestId}/request-changes|},
+                          data-complete-review-url=@{|/api/reviews/${changeRequestId}/complete|},
+                          data-approve-url=@{|/api/approvals/${changeRequestId}/approve|},
+                          data-reject-url=@{|/api/approvals/${changeRequestId}/reject|}">
             <div class="toolbar">
                 <div>
                     <h2 class="js-review-title">Loading review detail</h2>
                     <p class="panel-caption js-review-subtitle">Please wait while the request detail is loaded.</p>
                 </div>
-                <a class="button button--ghost" th:href="@{/reviews/pending}">Back to list</a>
+                <div class="toolbar__actions">
+                    <a class="button button--ghost" th:href="@{/reviews/pending}">Back to list</a>
+                    <button type="button" class="button button--secondary js-review-start is-hidden">Start Review</button>
+                    <button type="button" class="button button--warning js-review-request-changes is-hidden">Request Changes</button>
+                    <button type="button" class="button js-review-complete is-hidden">Complete Review</button>
+                    <button type="button" class="button button--success js-review-approve is-hidden">Approve</button>
+                    <button type="button" class="button button--danger js-review-reject is-hidden">Reject</button>
+                </div>
             </div>
+            <div class="alert alert--info is-hidden js-review-workflow-info"></div>
+            <div class="alert alert--info is-hidden js-review-action-info"></div>
+            <div class="alert alert--danger is-hidden js-review-action-error"></div>
+            <div class="alert alert--success is-hidden js-review-action-success"></div>
 
             <dl class="meta-list js-review-meta">
                 <div class="meta-item"><dt>Request No</dt><dd class="js-meta-request-no">-</dd></div>
@@ -78,6 +95,50 @@
             </section>
         </section>
     </main>
+</div>
+<div class="modal is-hidden js-review-workflow-modal">
+    <div class="modal__dialog">
+        <div class="modal__header"><h3 class="js-review-workflow-title">Review Action</h3></div>
+        <form class="js-review-workflow-form">
+            <div class="modal__body stack">
+                <div class="form-field">
+                    <label for="reviewWorkflowComment">Comment</label>
+                    <textarea id="reviewWorkflowComment" name="comment" class="input input--textarea" maxlength="1000"></textarea>
+                    <p class="field-help js-review-workflow-help">Add a comment for the review timeline.</p>
+                    <p class="field-error" data-field-error="comment"></p>
+                </div>
+                <div class="alert alert--danger is-hidden js-review-workflow-global-error"></div>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="button button--ghost js-workflow-cancel">Cancel</button>
+                <button type="submit" class="button js-workflow-submit" data-loading-text="Saving...">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="modal is-hidden js-reject-modal">
+    <div class="modal__dialog">
+        <div class="modal__header"><h3>Reject Request</h3></div>
+        <form class="js-reject-form">
+            <div class="modal__body stack">
+                <div class="form-field">
+                    <label for="reviewRejectComment">Comment</label>
+                    <textarea id="reviewRejectComment" name="comment" class="input input--textarea" maxlength="500"></textarea>
+                    <p class="field-error" data-field-error="comment"></p>
+                </div>
+                <div class="form-field">
+                    <label for="reviewRejectReason">Reject Reason</label>
+                    <textarea id="reviewRejectReason" name="reason" class="input input--textarea" maxlength="1000"></textarea>
+                    <p class="field-error" data-field-error="reason"></p>
+                </div>
+                <div class="alert alert--danger is-hidden js-reject-global-error"></div>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="button button--ghost js-modal-cancel">Cancel</button>
+                <button type="submit" class="button button--danger js-modal-submit" data-loading-text="Rejecting...">Reject</button>
+            </div>
+        </form>
+    </div>
 </div>
 <script defer th:src="@{/js/reviews.js}"></script>
 </body>

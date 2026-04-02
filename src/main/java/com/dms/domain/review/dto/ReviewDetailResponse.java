@@ -32,6 +32,15 @@ public record ReviewDetailResponse(
         Instant approvedAt,
         Instant rejectedAt,
         Instant createdAt,
+        boolean canStartReview,
+        boolean canRequestChanges,
+        boolean canCompleteReview,
+        String reviewActionBlockedReason,
+        boolean canApprove,
+        boolean canReject,
+        boolean selfApprovalTarget,
+        boolean alreadyProcessed,
+        String actionBlockedReason,
         List<ReviewHistoryItemResponse> reviews,
         List<ApprovalHistoryItemResponse> approvals
 ) {

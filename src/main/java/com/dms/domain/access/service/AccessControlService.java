@@ -75,29 +75,21 @@ public class AccessControlService {
         checkEnvironmentRead(environmentId);
     }
 
+    public void checkReviewAction(Long projectId, Long environmentId) {
+        if (!hasReviewActionAccess(projectId, environmentId)) {
+            throw new AccessDeniedBusinessException("Only reviewers with write access can change review status.");
+        }
+    }
+
     public void checkApprovalAction(Long projectId, Long environmentId) {
-        if (!isAdmin()) {
+        if (!hasApprovalAccess(projectId, environmentId)) {
             throw new AccessDeniedBusinessException("Only approval administrators can approve or reject change requests.");
-        }
-        if (environmentId != null) {
-            checkEnvironmentWrite(environmentId);
-            return;
-        }
-        if (projectId != null) {
-            checkProjectWrite(projectId);
         }
     }
 
     public void checkMigrationExecution(Long projectId, Long environmentId) {
-        if (!isAdmin()) {
+        if (!hasApprovalAccess(projectId, environmentId)) {
             throw new AccessDeniedBusinessException("Only approval administrators can execute migrations.");
-        }
-        if (environmentId != null) {
-            checkEnvironmentWrite(environmentId);
-            return;
-        }
-        if (projectId != null) {
-            checkProjectWrite(projectId);
         }
     }
 
@@ -160,6 +152,34 @@ public class AccessControlService {
 
     public boolean hasEnvironmentReadAccess(Long environmentId) {
         return isAdmin() || findEnvironmentLevel(environmentId) != null;
+    }
+
+    public boolean hasApprovalAccess(Long projectId, Long environmentId) {
+        if (isAdmin()) {
+            return true;
+        }
+        if (environmentId != null) {
+            return findEnvironmentLevel(environmentId) == PermissionLevel.ADMIN;
+        }
+        if (projectId != null) {
+            return findProjectLevel(projectId) == PermissionLevel.ADMIN;
+        }
+        return false;
+    }
+
+    public boolean hasReviewActionAccess(Long projectId, Long environmentId) {
+        if (isAdmin()) {
+            return true;
+        }
+        if (environmentId != null) {
+            PermissionLevel level = findEnvironmentLevel(environmentId);
+            return level == PermissionLevel.WRITE || level == PermissionLevel.ADMIN;
+        }
+        if (projectId != null) {
+            PermissionLevel level = findProjectLevel(projectId);
+            return level == PermissionLevel.WRITE || level == PermissionLevel.ADMIN;
+        }
+        return false;
     }
 
     private List<Permission> currentPermissions() {

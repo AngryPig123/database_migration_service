@@ -1,6 +1,7 @@
 package com.dms.domain.access.service;
 
 import com.dms.common.error.ResourceNotFoundException;
+import com.dms.domain.access.dto.PermissionDuplicateCheckResponse;
 import com.dms.domain.access.dto.PermissionRequest;
 import com.dms.domain.access.entity.Permission;
 import com.dms.domain.access.repository.PermissionRepository;
@@ -21,15 +22,18 @@ public class PermissionService {
     private final UserRepository userRepository;
     private final ProjectRepository projectRepository;
     private final ProjectEnvironmentRepository environmentRepository;
+    private final PermissionDuplicatePolicy permissionDuplicatePolicy;
 
     public PermissionService(PermissionRepository permissionRepository,
                              UserRepository userRepository,
                              ProjectRepository projectRepository,
-                             ProjectEnvironmentRepository environmentRepository) {
+                             ProjectEnvironmentRepository environmentRepository,
+                             PermissionDuplicatePolicy permissionDuplicatePolicy) {
         this.permissionRepository = permissionRepository;
         this.userRepository = userRepository;
         this.projectRepository = projectRepository;
         this.environmentRepository = environmentRepository;
+        this.permissionDuplicatePolicy = permissionDuplicatePolicy;
     }
 
     public List<Permission> findByUser(Long userId) {
@@ -39,29 +43,26 @@ public class PermissionService {
     @Transactional
     public Permission create(Long userId, PermissionRequest request) {
         User user = userRepository.findByIdAndUseYn(userId, "Y")
-                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
         Project project = projectRepository.findById(request.projectId())
                 .filter(Project::isUseYn)
-                .orElseThrow(() -> new ResourceNotFoundException("프로젝트를 찾을 수 없습니다."));
-        ProjectEnvironment environment = request.environmentId() == null ? null :
-                environmentRepository.findByIdAndUseYn(request.environmentId(), "Y")
-                        .orElseThrow(() -> new ResourceNotFoundException("DB 환경을 찾을 수 없습니다."));
-        if (environment != null && !environment.getProject().getId().equals(project.getId())) {
-            throw new IllegalArgumentException("환경과 프로젝트가 일치하지 않습니다.");
-        }
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found."));
+        ProjectEnvironment environment = resolveEnvironment(project, request.environmentId());
+
+        permissionDuplicatePolicy.validateCreate(userId, request);
         return permissionRepository.save(new Permission(user, project, environment, request.permissionLevel()));
     }
 
     @Transactional
     public Permission update(Long permissionId, PermissionRequest request) {
         Permission permission = permissionRepository.findByIdAndUseYn(permissionId, "Y")
-                .orElseThrow(() -> new ResourceNotFoundException("권한을 찾을 수 없습니다."));
+                .orElseThrow(() -> new ResourceNotFoundException("Permission not found."));
         Project project = projectRepository.findById(request.projectId())
                 .filter(Project::isUseYn)
-                .orElseThrow(() -> new ResourceNotFoundException("프로젝트를 찾을 수 없습니다."));
-        ProjectEnvironment environment = request.environmentId() == null ? null :
-                environmentRepository.findByIdAndUseYn(request.environmentId(), "Y")
-                        .orElseThrow(() -> new ResourceNotFoundException("DB 환경을 찾을 수 없습니다."));
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found."));
+        ProjectEnvironment environment = resolveEnvironment(project, request.environmentId());
+
+        permissionDuplicatePolicy.validateUpdate(permission.getUser().getId(), permissionId, request);
         permission.update(project, environment, request.permissionLevel());
         return permission;
     }
@@ -69,8 +70,30 @@ public class PermissionService {
     @Transactional
     public Permission delete(Long permissionId) {
         Permission permission = permissionRepository.findByIdAndUseYn(permissionId, "Y")
-                .orElseThrow(() -> new ResourceNotFoundException("권한을 찾을 수 없습니다."));
+                .orElseThrow(() -> new ResourceNotFoundException("Permission not found."));
         permission.markDeleted();
         return permission;
+    }
+
+    public PermissionDuplicateCheckResponse checkDuplicate(Long userId, PermissionRequest request) {
+        boolean duplicate = permissionDuplicatePolicy.isDuplicate(userId, request, null);
+        String message = duplicate
+                ? (request.environmentId() == null
+                ? "동일 프로젝트 권한이 이미 존재합니다."
+                : "동일 DB Environment 권한이 이미 존재합니다.")
+                : "사용 가능한 권한 조합입니다.";
+        return new PermissionDuplicateCheckResponse(duplicate, message);
+    }
+
+    private ProjectEnvironment resolveEnvironment(Project project, Long environmentId) {
+        if (environmentId == null) {
+            return null;
+        }
+        ProjectEnvironment environment = environmentRepository.findByIdAndUseYn(environmentId, "Y")
+                .orElseThrow(() -> new ResourceNotFoundException("DB environment not found."));
+        if (!environment.getProject().getId().equals(project.getId())) {
+            throw new IllegalArgumentException("Environment and project do not match.");
+        }
+        return environment;
     }
 }

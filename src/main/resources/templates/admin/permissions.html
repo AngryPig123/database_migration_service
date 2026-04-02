@@ -28,7 +28,10 @@
                     </div>
                 </form>
 
-                <form th:action="@{/admin/permissions}" th:object="${permissionForm}" method="post" class="form-grid permission-form js-permission-form" data-prevent-double-submit>
+                <form th:action="@{/admin/permissions}" th:object="${permissionForm}" method="post"
+                      class="form-grid permission-form js-permission-form"
+                      data-validated-submit="false"
+                      th:attr="data-duplicate-check-url=${selectedUserId != null ? '/api/users/' + selectedUserId + '/permissions/check-duplicate' : ''}">
                     <div th:replace="~{fragments/form-errors :: globalErrors}"></div>
                     <input type="hidden" th:field="*{userId}">
 
@@ -39,6 +42,7 @@
                             <option th:each="project : ${projects}" th:value="${project.id}" th:text="${project.name}">Project</option>
                         </select>
                         <p class="field-error" th:if="${#fields.hasErrors('projectId')}" th:errors="*{projectId}"></p>
+                        <p class="field-error" data-field-error="projectId"></p>
                     </div>
 
                     <div class="form-field">
@@ -53,17 +57,24 @@
                             </option>
                         </select>
                         <p class="field-help">Select an environment only when access must be narrower than the project scope.</p>
+                        <p class="field-error" th:if="${#fields.hasErrors('environmentId')}" th:errors="*{environmentId}"></p>
+                        <p class="field-error" data-field-error="environmentId"></p>
                     </div>
 
                     <div class="form-field">
                         <label for="permissionLevel">Permission Level</label>
-                        <select id="permissionLevel" th:field="*{permissionLevel}" class="input">
+                        <select id="permissionLevel" th:field="*{permissionLevel}" class="input js-permission-level">
                             <option th:each="level : ${permissionLevels}" th:value="${level}" th:text="${level}">READ</option>
                         </select>
+                        <p class="field-error" th:if="${#fields.hasErrors('permissionLevel')}" th:errors="*{permissionLevel}"></p>
+                        <p class="field-error" data-field-error="permissionLevel"></p>
                     </div>
 
+                    <div class="alert alert--warning is-hidden js-permission-duplicate-message"></div>
+                    <div class="inline-message">Duplicate active permissions are blocked by UI, API, and database policy.</div>
+
                     <div class="form-actions">
-                        <button type="submit" class="button" th:disabled="${selectedUserId == null}" data-loading-text="Saving permission...">Save Permission</button>
+                        <button type="submit" class="button js-permission-submit" th:disabled="${selectedUserId == null}" data-loading-text="Saving permission...">Save Permission</button>
                     </div>
                 </form>
             </div>

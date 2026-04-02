@@ -12,6 +12,8 @@
         </section>
 
         <section class="panel">
+            <div class="alert alert--danger is-hidden js-review-list-error"></div>
+            <div class="alert alert--success is-hidden js-review-list-success"></div>
             <div class="toolbar">
                 <div>
                     <h2>Review Queue</h2>
@@ -35,7 +37,11 @@
                     <tr th:if="${#lists.isEmpty(changeRequests)}">
                         <td colspan="7" class="empty-cell">No review items are available for this account.</td>
                     </tr>
-                    <tr th:each="request : ${changeRequests}">
+                    <tr th:each="request : ${changeRequests}"
+                        th:attr="data-change-request-id=${request.id},
+                                 data-start-review-url=@{|/api/reviews/${request.id}/start|},
+                                 data-request-changes-url=@{|/api/reviews/${request.id}/request-changes|},
+                                 data-complete-review-url=@{|/api/reviews/${request.id}/complete|}">
                         <td>
                             <strong th:text="${request.requestNo}">CR-20260402</strong>
                             <div class="table-muted" th:text="${request.changeType}">DDL</div>
@@ -53,6 +59,18 @@
                         </td>
                         <td th:text="${request.requestedAtDisplay}">2026-04-02 10:00</td>
                         <td class="cell-actions">
+                            <button type="button" class="button button--small button--secondary js-review-start-row"
+                                    th:if="${reviewActionableRequestIds.contains(request.id) and (request.status.name() == 'REQUESTED' or request.status.name() == 'CHANGES_REQUESTED')}">
+                                Start Review
+                            </button>
+                            <button type="button" class="button button--small js-review-complete-row"
+                                    th:if="${reviewActionableRequestIds.contains(request.id) and request.status.name() == 'IN_REVIEW'}">
+                                Complete Review
+                            </button>
+                            <button type="button" class="button button--small button--warning js-review-request-changes-row"
+                                    th:if="${reviewActionableRequestIds.contains(request.id) and request.status.name() == 'IN_REVIEW'}">
+                                Request Changes
+                            </button>
                             <a class="button button--small button--ghost"
                                th:href="@{|/reviews/${request.id}|}">Review Detail</a>
                         </td>
@@ -63,5 +81,26 @@
         </section>
     </main>
 </div>
+<div class="modal is-hidden js-review-list-modal">
+    <div class="modal__dialog">
+        <div class="modal__header"><h3 class="js-review-list-modal-title">Review Action</h3></div>
+        <form class="js-review-list-form">
+            <div class="modal__body stack">
+                <div class="form-field">
+                    <label for="reviewListComment">Comment</label>
+                    <textarea id="reviewListComment" name="comment" class="input input--textarea" maxlength="1000"></textarea>
+                    <p class="field-help js-review-list-help">Add a review comment for the timeline.</p>
+                    <p class="field-error" data-field-error="comment"></p>
+                </div>
+                <div class="alert alert--danger is-hidden js-review-list-modal-error"></div>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="button button--ghost js-review-list-cancel">Cancel</button>
+                <button type="submit" class="button js-review-list-submit" data-loading-text="Saving...">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script defer th:src="@{/js/reviews.js}"></script>
 </body>
 </html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle})}"></head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${activeMenu})}"></div>
+<div class="app-main">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <main class="app-content">
+        <section class="page-header page-intro">
+            <h1>How to Use DMS</h1>
+            <p>프로젝트 등록부터 실행 이력 확인까지 단계별로 따라할 수 있도록 정리한 가이드입니다.</p>
+        </section>
+
+        <section class="panel">
+            <div class="toolbar">
+                <div>
+                    <h2>Quick Navigation</h2>
+                    <p class="panel-caption">필요한 역할이나 작업 흐름에 따라 바로 이동할 수 있습니다.</p>
+                </div>
+                <div class="toolbar__actions">
+                    <a class="button button--ghost button--small" href="#getting-started">Getting Started</a>
+                    <a class="button button--ghost button--small" href="#create-project">Create Project</a>
+                    <a class="button button--ghost button--small" href="#configure-environment">Configure DB Environment</a>
+                    <a class="button button--ghost button--small" href="#create-change-request">Create Change Request</a>
+                    <a class="button button--ghost button--small" href="#review-process">Review</a>
+                    <a class="button button--ghost button--small" href="#approval-process">Approval</a>
+                    <a class="button button--ghost button--small" href="#run-migration">Run Migration</a>
+                    <a class="button button--ghost button--small" href="#check-executions">Executions</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel stack" id="getting-started">
+            <h2>Getting Started</h2>
+            <p>이 서비스는 프로젝트별 DB 환경을 등록하고, SQL 변경 요청을 리뷰/승인/실행까지 추적하기 위한 관리자형 도구입니다.</p>
+            <div class="alert alert--info">
+                역할에 따라 보이는 메뉴와 가능한 액션이 다릅니다. 상세 화면에 진입해도 승인 권한이 없으면 승인 버튼은 보이지 않습니다.
+            </div>
+            <ul>
+                <li>개발자: 변경 요청 작성과 상태 확인 중심</li>
+                <li>운영자: DB Environment 관리와 실행 이력 확인 중심</li>
+                <li>승인자: Review Detail / Approval Detail에서 승인 또는 반려 수행</li>
+            </ul>
+        </section>
+
+        <section class="panel stack" id="create-project">
+            <h2>Create Project</h2>
+            <ol>
+                <li>`Projects` 메뉴로 이동합니다.</li>
+                <li>프로젝트 코드, 이름, 설명을 입력합니다.</li>
+                <li>저장 후 목록에서 새 프로젝트가 보이는지 확인합니다.</li>
+            </ol>
+        </section>
+
+        <section class="panel stack" id="configure-environment">
+            <h2>Configure DB Environment</h2>
+            <ol>
+                <li>프로젝트 상세에서 DB Environment 입력 폼으로 이동합니다.</li>
+                <li>DB Type, Host, Port, DB Name, Username, Password, Environment Name을 입력합니다.</li>
+                <li>`Test Connection`으로 연결 가능 여부를 먼저 확인합니다.</li>
+                <li>저장 시 동일 `DB Type + Host + Port + DB Name` 조합은 중복으로 차단됩니다.</li>
+            </ol>
+            <div class="alert alert--warning">
+                삭제는 실제 DB를 삭제하는 것이 아니라 목록에서 제외하는 논리 삭제입니다.
+            </div>
+        </section>
+
+        <section class="panel stack" id="create-change-request">
+            <h2>Create Change Request</h2>
+            <ol>
+                <li>`Change Requests`에서 신규 요청 폼으로 이동합니다.</li>
+                <li>필수 항목과 SQL 본문을 입력합니다.</li>
+                <li>`Validate`로 검증하고, 오류가 있으면 각 필드 아래 메시지를 확인합니다.</li>
+                <li>`Save Draft`는 임시저장, `Validate and Submit`은 제출입니다.</li>
+            </ol>
+        </section>
+
+        <section class="panel stack" id="review-process">
+            <h2>Review Process</h2>
+            <ol>
+                <li>`Reviews` 목록에서 검토할 요청을 선택합니다.</li>
+                <li>`Review Detail`에서 SQL, 검증 결과, 대상 환경, 리뷰 이력을 확인합니다.</li>
+                <li>승인 권한이 있다면 같은 화면에서 승인/반려 가능 여부도 함께 확인할 수 있습니다.</li>
+            </ol>
+        </section>
+
+        <section class="panel stack" id="approval-process">
+            <h2>Approval Process</h2>
+            <ol>
+                <li>상태가 `REVIEWED`인 요청만 승인 대기 상태입니다.</li>
+                <li>`Approve`는 승인 처리, `Reject`는 반려 처리입니다.</li>
+                <li>반려 시 사유 입력은 필수입니다.</li>
+            </ol>
+            <div class="alert alert--warning">
+                요청 작성자는 자신의 요청을 직접 승인할 수 없습니다. 이 경우 Approve 버튼은 비활성화됩니다.
+            </div>
+        </section>
+
+        <section class="panel stack" id="run-migration">
+            <h2>Run Migration</h2>
+            <ol>
+                <li>`Migrations` 화면에서 실행 가능한 요청을 확인합니다.</li>
+                <li>`Execute` 버튼으로 migration 생성 및 실행을 요청합니다.</li>
+                <li>실행 중에는 버튼이 비활성화되고 상태가 갱신됩니다.</li>
+            </ol>
+            <div class="alert alert--warning">
+                운영 환경 코드는 자동 실행이 제한될 수 있습니다. 실패 시 Execution History에서 오류 메시지를 확인하세요.
+            </div>
+        </section>
+
+        <section class="panel stack" id="check-executions">
+            <h2>Check Executions</h2>
+            <ol>
+                <li>`Executions`에서 프로젝트, 환경, 상태, 기간 필터를 설정합니다.</li>
+                <li>실행 결과 목록과 에러 메시지를 확인합니다.</li>
+                <li>하단 선 그래프에서 성공/실패/RUNNING 추이를 확인합니다.</li>
+            </ol>
+        </section>
+
+        <section class="panel stack" id="troubleshooting">
+            <h2>Troubleshooting</h2>
+            <ul>
+                <li>승인 버튼이 보이지 않으면: 승인 권한 또는 대상 리소스 권한을 먼저 확인합니다.</li>
+                <li>권한 저장이 안 되면: 동일 사용자/프로젝트/환경/권한 조합이 이미 활성 상태인지 확인합니다.</li>
+                <li>Connection Test가 실패하면: Host, Port, DB Name, 계정 정보를 다시 점검합니다.</li>
+            </ul>
+        </section>
+    </main>
+</div>
+</body>
+</html>

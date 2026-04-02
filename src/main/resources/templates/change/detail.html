@@ -9,10 +9,28 @@
         <section class="page-header page-header--with-actions">
             <div>
                 <h1 th:text="${changeRequest.title}">Change Request</h1>
-                <p th:text="${changeRequest.requestNo + ' · ' + changeRequest.projectName + ' / ' + changeRequest.environmentName}">Request summary</p>
+                <p th:text="${changeRequest.requestNo + ' / ' + changeRequest.projectName + ' / ' + changeRequest.environmentName}">Request summary</p>
             </div>
-            <a th:href="@{/change-requests}" class="button button--secondary">Back to List</a>
+            <div class="toolbar__actions">
+                <a th:href="@{/change-requests}" class="button button--secondary">Back to List</a>
+                <button type="button"
+                        class="button button--success js-change-approve is-hidden"
+                        th:attr="data-review-url=@{|/api/reviews/${changeRequest.id}|},
+                                 data-approve-url=@{|/api/approvals/${changeRequest.id}/approve|}">
+                    Approve
+                </button>
+                <button type="button"
+                        class="button button--danger js-change-reject is-hidden"
+                        th:attr="data-review-url=@{|/api/reviews/${changeRequest.id}|},
+                                 data-reject-url=@{|/api/approvals/${changeRequest.id}/reject|}">
+                    Reject
+                </button>
+            </div>
         </section>
+
+        <div class="alert alert--info is-hidden js-change-action-info"></div>
+        <div class="alert alert--danger is-hidden js-change-action-error"></div>
+        <div class="alert alert--success is-hidden js-change-action-success"></div>
 
         <section class="panel">
             <div class="detail-grid">
@@ -45,5 +63,31 @@
         </section>
     </main>
 </div>
+
+<div class="modal is-hidden js-change-reject-modal">
+    <div class="modal__dialog">
+        <div class="modal__header"><h3>Reject Request</h3></div>
+        <form class="js-change-reject-form">
+            <div class="modal__body stack">
+                <div class="form-field">
+                    <label for="changeRejectComment">Comment</label>
+                    <textarea id="changeRejectComment" name="comment" class="input input--textarea" maxlength="500"></textarea>
+                    <p class="field-error" data-field-error="comment"></p>
+                </div>
+                <div class="form-field">
+                    <label for="changeRejectReason">Reject Reason</label>
+                    <textarea id="changeRejectReason" name="reason" class="input input--textarea" maxlength="1000"></textarea>
+                    <p class="field-error" data-field-error="reason"></p>
+                </div>
+                <div class="alert alert--danger is-hidden js-change-reject-global-error"></div>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="button button--ghost js-modal-cancel">Cancel</button>
+                <button type="submit" class="button button--danger js-modal-submit" data-loading-text="Rejecting...">Reject</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script defer th:src="@{/js/change-detail.js}"></script>
 </body>
 </html>

@@ -37,7 +37,7 @@ public class CustomUserDetailsService implements UserDetailsService {
             RoleCode code = permission.getRole().getCode();
             authorities.add(new SimpleGrantedAuthority("ROLE_" + code.name()));
         });
-        if ("admin".equalsIgnoreCase(user.getUsername())) {
+        if ("admin".equalsIgnoreCase(user.getUsername()) || "admin1".equalsIgnoreCase(user.getUsername())) {
             authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
         }
 

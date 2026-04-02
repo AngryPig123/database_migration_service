@@ -29,15 +29,22 @@ public class ReviewController {
 
     @GetMapping("/pending")
     public String pending(Model model) {
-        model.addAttribute("pageTitle", "Reviews");
-        model.addAttribute("activeMenu", "reviews");
-        model.addAttribute("changeRequests", changeRequestQueryService.findAll().stream()
+        var changeRequests = changeRequestQueryService.findAll().stream()
                 .filter(changeRequest -> changeRequest.getStatus() != ChangeRequestStatus.DRAFT
                         && changeRequest.getStatus() != ChangeRequestStatus.CANCELLED)
                 .filter(changeRequest -> accessControlService.isAdmin()
                         || accessControlService.hasEnvironmentReadAccess(changeRequest.getEnvironment().getId()))
                 .map(webViewMapper::toChangeRequestView)
-                .toList());
+                .toList();
+        model.addAttribute("pageTitle", "Reviews");
+        model.addAttribute("activeMenu", "reviews");
+        model.addAttribute("changeRequests", changeRequests);
+        model.addAttribute("reviewActionableRequestIds", changeRequests.stream()
+                .filter(changeRequest -> accessControlService.hasReviewActionAccess(
+                        changeRequest.projectId(),
+                        changeRequest.environmentId()))
+                .map(changeRequest -> changeRequest.id())
+                .collect(java.util.stream.Collectors.toSet()));
         model.addAttribute("reviewStatuses", EnumSet.of(
                 ChangeRequestStatus.REQUESTED,
                 ChangeRequestStatus.IN_REVIEW,

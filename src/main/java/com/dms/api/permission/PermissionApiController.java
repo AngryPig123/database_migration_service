@@ -1,8 +1,10 @@
 package com.dms.api.permission;
 
 import com.dms.common.api.ApiResponse;
+import com.dms.domain.access.dto.PermissionDuplicateCheckResponse;
 import com.dms.domain.access.dto.PermissionRequest;
 import com.dms.domain.access.dto.PermissionResponse;
+import com.dms.domain.access.entity.PermissionLevel;
 import com.dms.domain.access.mapper.PermissionMapper;
 import com.dms.domain.access.service.AccessControlService;
 import com.dms.domain.access.service.PermissionService;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -39,6 +42,18 @@ public class PermissionApiController {
         return ApiResponse.success(permissionService.findByUser(userId).stream()
                 .map(permissionMapper::toResponse)
                 .toList());
+    }
+
+    @GetMapping("/check-duplicate")
+    public ApiResponse<PermissionDuplicateCheckResponse> checkDuplicate(@PathVariable Long userId,
+                                                                        @RequestParam Long projectId,
+                                                                        @RequestParam(required = false) Long environmentId,
+                                                                        @RequestParam PermissionLevel permissionLevel) {
+        accessControlService.checkPermissionAdmin();
+        return ApiResponse.success(permissionService.checkDuplicate(
+                userId,
+                new PermissionRequest(projectId, environmentId, permissionLevel)
+        ));
     }
 
     @PostMapping

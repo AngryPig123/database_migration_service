@@ -12,20 +12,12 @@ import com.dms.domain.review.dto.ApprovalHistoryItemResponse;
 import com.dms.domain.review.dto.ReviewDetailResponse;
 import com.dms.domain.review.dto.ReviewHistoryItemResponse;
 import com.dms.domain.review.dto.ReviewListItemResponse;
-import com.dms.domain.review.entity.ChangeRequestReview;
 import com.dms.domain.review.repository.ChangeRequestReviewRepository;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 @Service
 public class ReviewQueryService {
-
-    private static final List<ChangeRequestStatus> REVIEW_VISIBLE_STATUSES = EnumSet.complementOf(
-            EnumSet.of(ChangeRequestStatus.DRAFT, ChangeRequestStatus.CANCELLED)
-    ).stream().toList();
 
     private final ChangeRequestRepository changeRequestRepository;
     private final ChangeRequestRevisionRepository revisionRepository;
@@ -46,42 +38,28 @@ public class ReviewQueryService {
     }
 
     public List<ReviewListItemResponse> findVisibleReviews() {
-        List<ChangeRequest> changeRequests = changeRequestRepository
-                .findByStatusInAndUseYnOrderByUpdatedAtDesc(REVIEW_VISIBLE_STATUSES, "Y")
-                .stream()
-                .filter(changeRequest -> accessControlService.hasEnvironmentReadAccess(changeRequest.getEnvironment().getId()))
-                .toList();
-
-        List<Long> changeRequestIds = changeRequests.stream().map(ChangeRequest::getId).toList();
-        Map<Long, List<ChangeRequestReview>> reviewsByRequestId = changeRequestIds.isEmpty()
-                ? Map.of()
-                : reviewRepository.findByChangeRequestIdInOrderByCreatedAtAsc(changeRequestIds).stream()
-                .collect(Collectors.groupingBy(review -> review.getChangeRequest().getId()));
-
-        return changeRequests.stream()
-                .map(changeRequest -> {
-                    List<ChangeRequestReview> reviews = reviewsByRequestId.getOrDefault(changeRequest.getId(), List.of());
-                    ChangeRequestReview latestReview = reviews.isEmpty() ? null : reviews.get(reviews.size() - 1);
-                    return new ReviewListItemResponse(
-                            changeRequest.getId(),
-                            changeRequest.getRequestNo(),
-                            changeRequest.getProject().getId(),
-                            changeRequest.getProject().getCode(),
-                            changeRequest.getProject().getName(),
-                            changeRequest.getEnvironment().getId(),
-                            changeRequest.getEnvironment().getCode(),
-                            changeRequest.getEnvironment().getName(),
-                            changeRequest.getRequesterId(),
-                            changeRequest.getRequester().getUsername(),
-                            changeRequest.getRequester().getDisplayName(),
-                            changeRequest.getTitle(),
-                            changeRequest.getStatus(),
-                            reviews.size(),
-                            latestReview != null ? latestReview.getReviewType() : null,
-                            latestReview != null ? latestReview.getCreatedAt() : null,
-                            changeRequest.getCreatedAt()
-                    );
-                })
+        return changeRequestRepository.findByUseYnOrderByUpdatedAtDesc("Y").stream()
+                .filter(changeRequest -> changeRequest.getStatus() != ChangeRequestStatus.DRAFT
+                        && changeRequest.getStatus() != ChangeRequestStatus.CANCELLED)
+                .filter(changeRequest -> accessControlService.isAdmin()
+                        || accessControlService.hasEnvironmentReadAccess(changeRequest.getEnvironment().getId()))
+                .map(changeRequest -> new ReviewListItemResponse(
+                        changeRequest.getId(),
+                        changeRequest.getRequestNo(),
+                        changeRequest.getTitle(),
+                        changeRequest.getStatus(),
+                        changeRequest.getProject().getId(),
+                        changeRequest.getProject().getCode(),
+                        changeRequest.getProject().getName(),
+                        changeRequest.getEnvironment().getId(),
+                        changeRequest.getEnvironment().getCode(),
+                        changeRequest.getEnvironment().getName(),
+                        changeRequest.getRequester().getId(),
+                        changeRequest.getRequester().getUsername(),
+                        changeRequest.getRequester().getDisplayName(),
+                        changeRequest.getRequestedAt(),
+                        changeRequest.getUpdatedAt()
+                ))
                 .toList();
     }
 
@@ -119,6 +97,60 @@ public class ReviewQueryService {
                 ))
                 .toList();
 
+        boolean canReviewScope = accessControlService.hasReviewActionAccess(
+                changeRequest.getProject().getId(),
+                changeRequest.getEnvironment().getId()
+        );
+        boolean canStartReview = canReviewScope
+                && (changeRequest.getStatus() == ChangeRequestStatus.REQUESTED
+                || changeRequest.getStatus() == ChangeRequestStatus.CHANGES_REQUESTED);
+        boolean canRequestChanges = canReviewScope && changeRequest.getStatus() == ChangeRequestStatus.IN_REVIEW;
+        boolean canCompleteReview = canReviewScope && changeRequest.getStatus() == ChangeRequestStatus.IN_REVIEW;
+
+        String reviewActionBlockedReason = null;
+        if (canReviewScope) {
+            if (changeRequest.getStatus() == ChangeRequestStatus.APPROVED
+                    || changeRequest.getStatus() == ChangeRequestStatus.REJECTED
+                    || changeRequest.getStatus() == ChangeRequestStatus.GENERATED
+                    || changeRequest.getStatus() == ChangeRequestStatus.APPLIED
+                    || changeRequest.getStatus() == ChangeRequestStatus.FAILED) {
+                reviewActionBlockedReason = "This request is already processed and can no longer be reviewed.";
+            } else if (changeRequest.getStatus() == ChangeRequestStatus.REVIEWED) {
+                reviewActionBlockedReason = "This request is already review-complete and ready for approval.";
+            } else if (changeRequest.getStatus() == ChangeRequestStatus.DRAFT
+                    || changeRequest.getStatus() == ChangeRequestStatus.CANCELLED) {
+                reviewActionBlockedReason = "Only submitted requests can enter the review workflow.";
+            }
+        }
+
+        boolean canApproveScope = accessControlService.hasApprovalAccess(
+                changeRequest.getProject().getId(),
+                changeRequest.getEnvironment().getId()
+        );
+        boolean selfApprovalTarget = accessControlService.currentUsername().equals(changeRequest.getRequester().getUsername());
+        boolean alreadyProcessed = switch (changeRequest.getStatus()) {
+            case APPROVED, REJECTED, GENERATED, APPLIED, FAILED -> true;
+            default -> false;
+        };
+        boolean canApprove = canApproveScope
+                && changeRequest.getStatus() == ChangeRequestStatus.REVIEWED
+                && !selfApprovalTarget
+                && !alreadyProcessed;
+        boolean canReject = canApproveScope
+                && changeRequest.getStatus() == ChangeRequestStatus.REVIEWED
+                && !alreadyProcessed;
+
+        String approvalBlockedReason = null;
+        if (canApproveScope) {
+            if (alreadyProcessed) {
+                approvalBlockedReason = "This request has already been processed.";
+            } else if (changeRequest.getStatus() != ChangeRequestStatus.REVIEWED) {
+                approvalBlockedReason = "Only REVIEWED requests can be approved or rejected.";
+            } else if (selfApprovalTarget) {
+                approvalBlockedReason = "You cannot approve your own request.";
+            }
+        }
+
         return new ReviewDetailResponse(
                 changeRequest.getId(),
                 changeRequest.getRequestNo(),
@@ -132,7 +164,7 @@ public class ReviewQueryService {
                 changeRequest.getEnvironment().getId(),
                 changeRequest.getEnvironment().getCode(),
                 changeRequest.getEnvironment().getName(),
-                changeRequest.getRequesterId(),
+                changeRequest.getRequester().getId(),
                 changeRequest.getRequester().getUsername(),
                 changeRequest.getRequester().getDisplayName(),
                 changeRequest.getCurrentSql(),
@@ -140,12 +172,21 @@ public class ReviewQueryService {
                 changeRequest.getImpactSummary(),
                 changeRequest.getTicketRef(),
                 latestRevision != null ? latestRevision.getRevisionNo() : null,
-                latestRevision != null ? latestRevision.getValidationResult() : null,
+                latestRevision != null ? latestRevision.getValidationResult() : "NOT_VALIDATED",
                 changeRequest.getRequestedAt(),
                 changeRequest.getReviewedAt(),
                 changeRequest.getApprovedAt(),
                 changeRequest.getRejectedAt(),
                 changeRequest.getCreatedAt(),
+                canStartReview,
+                canRequestChanges,
+                canCompleteReview,
+                reviewActionBlockedReason,
+                canApprove,
+                canReject,
+                selfApprovalTarget,
+                alreadyProcessed,
+                approvalBlockedReason,
                 reviews,
                 approvals
         );

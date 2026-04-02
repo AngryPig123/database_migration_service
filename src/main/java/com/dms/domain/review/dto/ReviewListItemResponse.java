@@ -1,12 +1,13 @@
 package com.dms.domain.review.dto;
 
 import com.dms.domain.change.entity.ChangeRequestStatus;
-import com.dms.domain.review.entity.ReviewType;
 import java.time.Instant;
 
 public record ReviewListItemResponse(
         Long changeRequestId,
         String requestNo,
+        String title,
+        ChangeRequestStatus status,
         Long projectId,
         String projectCode,
         String projectName,
@@ -16,11 +17,7 @@ public record ReviewListItemResponse(
         Long requesterId,
         String requesterUsername,
         String requesterDisplayName,
-        String title,
-        ChangeRequestStatus status,
-        int reviewCount,
-        ReviewType lastReviewType,
-        Instant lastReviewedAt,
-        Instant createdAt
+        Instant requestedAt,
+        Instant updatedAt
 ) {
 }
