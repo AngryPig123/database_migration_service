@@ -2,13 +2,15 @@ package com.dms.domain.execution.repository;
 
 import com.dms.domain.execution.entity.ExecutionHistory;
 import java.util.List;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ExecutionHistoryRepository extends JpaRepository<ExecutionHistory, Long> {
 
-    List<ExecutionHistory> findTop20ByOrderByCreatedAtDesc();
+    @EntityGraph(attributePaths = {"environment"})
+    List<ExecutionHistory> findTop20ByUseYnOrderByCreatedAtDesc(String useYn);
 
     @Query("""
             select function('date', e.executedAt), e.executionStatus, count(e)

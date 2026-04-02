@@ -5,6 +5,7 @@ import com.dms.domain.dashboard.service.DashboardService;
 import com.dms.domain.project.entity.Project;
 import com.dms.domain.project.entity.ProjectEnvironment;
 import com.dms.domain.project.service.ProjectQueryService;
+import com.dms.interfaceweb.mapper.WebViewMapper;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Controller;
@@ -20,13 +21,16 @@ public class DashboardController {
     private final DashboardService dashboardService;
     private final ProjectQueryService projectQueryService;
     private final AccessControlService accessControlService;
+    private final WebViewMapper webViewMapper;
 
     public DashboardController(DashboardService dashboardService,
                                ProjectQueryService projectQueryService,
-                               AccessControlService accessControlService) {
+                               AccessControlService accessControlService,
+                               WebViewMapper webViewMapper) {
         this.dashboardService = dashboardService;
         this.projectQueryService = projectQueryService;
         this.accessControlService = accessControlService;
+        this.webViewMapper = webViewMapper;
     }
 
     @GetMapping
@@ -45,8 +49,8 @@ public class DashboardController {
         model.addAttribute("pageTitle", "Dashboard");
         model.addAttribute("activeMenu", "dashboard");
         model.addAttribute("summary", dashboardService.getSummary());
-        model.addAttribute("projects", projects);
-        model.addAttribute("environments", environments);
+        model.addAttribute("projects", projects.stream().map(webViewMapper::toProjectView).toList());
+        model.addAttribute("environments", environments.stream().map(webViewMapper::toDbEnvironmentView).toList());
         model.addAttribute("defaultFrom", from != null ? from : LocalDate.now().minusDays(6));
         model.addAttribute("defaultTo", to != null ? to : LocalDate.now());
         model.addAttribute("defaultProjectId", projectId);

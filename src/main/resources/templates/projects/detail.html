@@ -116,7 +116,7 @@
                         <h2>DB Environment List</h2>
                         <p class="panel-caption">Archive hides an environment from active lists. It does not delete the actual database.</p>
                     </div>
-                    <span class="stats-pill" th:text="'Total ' + #lists.size(environments)">Total 0</span>
+                                <span class="stats-pill" th:text="${'Total ' + #lists.size(environments)}">Total 0</span>
                 </div>
 
                 <table class="data-table">

@@ -9,17 +9,17 @@
         <section class="page-header page-header--with-actions">
             <div>
                 <h1 th:text="${changeRequest.title}">Change Request</h1>
-                <p th:text="${changeRequest.requestNo + ' · ' + changeRequest.project.name + ' / ' + changeRequest.environment.name}">Request summary</p>
+                <p th:text="${changeRequest.requestNo + ' · ' + changeRequest.projectName + ' / ' + changeRequest.environmentName}">Request summary</p>
             </div>
             <a th:href="@{/change-requests}" class="button button--secondary">Back to List</a>
         </section>
 
         <section class="panel">
             <div class="detail-grid">
-                <div><strong>Status</strong><div><span class="badge" th:classappend="' state-' + #strings.toLowerCase(#strings.replace(changeRequest.status.name(), '_', '-'))" th:text="${changeRequest.status}">DRAFT</span></div></div>
+                <div><strong>Status</strong><div><span class="badge" th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(changeRequest.status.name(), '_', '-'))}" th:text="${changeRequest.status}">DRAFT</span></div></div>
                 <div><strong>Change Type</strong><div th:text="${changeRequest.changeType}">DDL</div></div>
                 <div><strong>Requester</strong><div th:text="${changeRequest.createdBy}">requester</div></div>
-                <div><strong>Requested At</strong><div th:text="${changeRequest.requestedAt != null ? #temporals.format(changeRequest.requestedAt, 'yyyy-MM-dd HH:mm') : '-'}">-</div></div>
+                <div><strong>Requested At</strong><div th:text="${changeRequest.requestedAtDisplay}">-</div></div>
             </div>
         </section>
 

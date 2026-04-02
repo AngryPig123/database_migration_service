@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ProjectEnvironmentRepository extends JpaRepository<ProjectEnvironment, Long> {
 
+    @EntityGraph(attributePaths = "project")
     List<ProjectEnvironment> findByProjectIdAndUseYnOrderBySequenceNoAsc(Long projectId, String useYn);
 
     @EntityGraph(attributePaths = "project")
@@ -16,6 +17,7 @@ public interface ProjectEnvironmentRepository extends JpaRepository<ProjectEnvir
     @EntityGraph(attributePaths = "project")
     List<ProjectEnvironment> findByProjectIdInAndUseYnOrderBySequenceNoAsc(List<Long> projectIds, String useYn);
 
+    @EntityGraph(attributePaths = "project")
     Optional<ProjectEnvironment> findByIdAndUseYn(Long environmentId, String useYn);
 
     boolean existsByDbTypeAndHostAndPortAndDbName(String dbType, String host, Integer port, String dbName);

@@ -60,4 +60,47 @@ public class MigrationMapping extends BaseAuditEntity {
 
     @Column(nullable = false)
     private boolean immutableFlag = true;
+
+    protected MigrationMapping() {
+    }
+
+    public Long getId() {
+        return super.getId();
+    }
+
+    public Long getChangeRequestId() {
+        return changeRequest != null ? changeRequest.getId() : null;
+    }
+
+    public String getFlywayVersion() {
+        return flywayVersion;
+    }
+
+    public String getFlywayDescription() {
+        return flywayDescription;
+    }
+
+    public String getFileName() {
+        return fileName;
+    }
+
+    public String getFileChecksum() {
+        return fileChecksum;
+    }
+
+    public MigrationGeneratedStatus getGeneratedStatus() {
+        return generatedStatus;
+    }
+
+    public Instant getGeneratedAt() {
+        return generatedAt;
+    }
+
+    public String getGeneratedBy() {
+        return generatedBy;
+    }
+
+    public boolean isImmutableFlag() {
+        return immutableFlag;
+    }
 }

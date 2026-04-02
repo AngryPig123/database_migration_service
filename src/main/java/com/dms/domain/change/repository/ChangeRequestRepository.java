@@ -4,16 +4,20 @@ import com.dms.domain.change.entity.ChangeRequest;
 import com.dms.domain.change.entity.ChangeRequestStatus;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Long> {
 
+    @EntityGraph(attributePaths = {"project", "environment", "requester"})
     List<ChangeRequest> findTop10ByOrderByUpdatedAtDesc();
 
+    @EntityGraph(attributePaths = {"project", "environment", "requester"})
     List<ChangeRequest> findByUseYnOrderByUpdatedAtDesc(String useYn);
 
+    @EntityGraph(attributePaths = {"project", "environment", "requester"})
     Optional<ChangeRequest> findByIdAndUseYn(Long id, String useYn);
 
     long countByProjectIdAndUseYn(Long projectId, String useYn);

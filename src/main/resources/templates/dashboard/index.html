@@ -59,9 +59,9 @@
                         <option value="">All accessible environments</option>
                         <option th:each="environment : ${environments}"
                                 th:value="${environment.id}"
-                                th:attr="data-project-id=${environment.project.id}"
+                                th:attr="data-project-id=${environment.projectId}"
                                 th:selected="${defaultEnvironmentId != null and defaultEnvironmentId == environment.id}"
-                                th:text="${environment.project.code + ' / ' + environment.name}">
+                                th:text="${environment.projectCode + ' / ' + environment.name}">
                             Environment
                         </option>
                     </select>

@@ -6,8 +6,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 
 @Configuration
 @Profile("dev")
@@ -17,6 +17,12 @@ public class DevInMemoryUserDetailsConfig {
     public UserDetailsService inMemoryUserDetailsService(PasswordEncoder passwordEncoder) {
         UserDetails admin = User.builder()
                 .username("admin")
+                .password(passwordEncoder.encode("admin1234"))
+                .roles("ADMIN")
+                .build();
+
+        UserDetails admin1 = User.builder()
+                .username("admin1")
                 .password(passwordEncoder.encode("admin1234"))
                 .roles("ADMIN")
                 .build();
@@ -33,6 +39,6 @@ public class DevInMemoryUserDetailsConfig {
                 .roles("GUEST")
                 .build();
 
-        return new InMemoryUserDetailsManager(admin, developer, guest);
+        return new InMemoryUserDetailsManager(admin, admin1, developer, guest);
     }
 }

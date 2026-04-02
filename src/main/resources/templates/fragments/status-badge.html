@@ -3,7 +3,7 @@
 <body>
 <span th:fragment="badge(status)"
       class="badge"
-      th:classappend="' state-' + #strings.toLowerCase(#strings.replace(status.name(), '_', '-'))"
+      th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(status.name(), '_', '-'))}"
       th:text="${status}">STATUS</span>
 </body>
 </html>

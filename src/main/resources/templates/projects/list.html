@@ -74,7 +74,7 @@
                         <h2>Project List</h2>
                         <p class="panel-caption">Only active projects are displayed.</p>
                     </div>
-                    <span class="stats-pill" th:text="'Total ' + #lists.size(projects)">Total 0</span>
+                    <span class="stats-pill" th:text="${'Total ' + #lists.size(projects)}">Total 0</span>
                 </div>
 
                 <table class="data-table">

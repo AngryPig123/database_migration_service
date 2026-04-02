@@ -19,10 +19,10 @@ public class ChangeRequestQueryService {
     }
 
     public List<ChangeRequest> findAll() {
-        return changeRequestRepository.findAll();
+        return changeRequestRepository.findByUseYnOrderByUpdatedAtDesc("Y");
     }
 
     public ChangeRequest findById(Long id) {
-        return changeRequestRepository.findById(id).orElseThrow();
+        return changeRequestRepository.findByIdAndUseYn(id, "Y").orElseThrow();
     }
 }

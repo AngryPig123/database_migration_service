@@ -1,10 +1,20 @@
 package com.dms.domain.migration.repository;
 
 import com.dms.domain.migration.entity.MigrationMapping;
+import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface MigrationMappingRepository extends JpaRepository<MigrationMapping, Long> {
 
-    Optional<MigrationMapping> findByChangeRequestId(Long changeRequestId);
+    @EntityGraph(attributePaths = {"changeRequest"})
+    Optional<MigrationMapping> findByChangeRequest_Id(Long changeRequestId);
+
+    @EntityGraph(attributePaths = {"changeRequest"})
+    List<MigrationMapping> findAllByOrderByCreatedAtDesc();
+
+    @Override
+    @EntityGraph(attributePaths = {"changeRequest"})
+    Optional<MigrationMapping> findById(Long id);
 }

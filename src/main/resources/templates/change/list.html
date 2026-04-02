@@ -34,11 +34,11 @@
                 </tr>
                 <tr th:each="request : ${changeRequests}">
                     <td th:text="${request.requestNo}">CR-1</td>
-                    <td th:text="${request.project.name}">Billing</td>
-                    <td th:text="${request.environment.name}">DEV</td>
+                    <td th:text="${request.projectName}">Billing</td>
+                    <td th:text="${request.environmentName}">DEV</td>
                     <td th:text="${request.title}">Title</td>
-                    <td><span class="badge" th:classappend="' state-' + #strings.toLowerCase(#strings.replace(request.status.name(), '_', '-'))" th:text="${request.status}">DRAFT</span></td>
-                    <td th:text="${#temporals.format(request.updatedAt, 'yyyy-MM-dd HH:mm')}">2026-04-02 09:00</td>
+                    <td><span class="badge" th:classappend="${' state-' + #strings.toLowerCase(#strings.replace(request.status.name(), '_', '-'))}" th:text="${request.status}">DRAFT</span></td>
+                    <td th:text="${request.updatedAtDisplay}">2026-04-02 09:00</td>
                     <td class="cell-actions">
                         <a th:href="@{|/change-requests/${request.id}|}" class="button button--secondary button--small">View</a>
                     </td>

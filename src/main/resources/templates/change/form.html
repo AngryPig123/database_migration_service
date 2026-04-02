@@ -36,8 +36,8 @@
                             <option value="">Select an environment</option>
                             <option th:each="environment : ${environments}"
                                     th:value="${environment.id}"
-                                    th:attr="data-project-id=${environment.project.id}"
-                                    th:text="${environment.project.code + ' / ' + environment.name}">
+                                    th:attr="data-project-id=${environment.projectId}"
+                                    th:text="${environment.projectCode + ' / ' + environment.name}">
                                 Environment
                             </option>
                         </select>

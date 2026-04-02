@@ -6,7 +6,9 @@ import com.dms.domain.access.mapper.PermissionMapper;
 import com.dms.domain.access.service.AccessControlService;
 import com.dms.domain.access.service.PermissionService;
 import com.dms.domain.project.service.ProjectQueryService;
+import com.dms.domain.user.mapper.UserMapper;
 import com.dms.domain.user.service.UserApiService;
+import com.dms.interfaceweb.mapper.WebViewMapper;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,17 +30,23 @@ public class AdminController {
     private final PermissionService permissionService;
     private final PermissionMapper permissionMapper;
     private final AccessControlService accessControlService;
+    private final UserMapper userMapper;
+    private final WebViewMapper webViewMapper;
 
     public AdminController(UserApiService userApiService,
                            ProjectQueryService projectQueryService,
                            PermissionService permissionService,
                            PermissionMapper permissionMapper,
-                           AccessControlService accessControlService) {
+                           AccessControlService accessControlService,
+                           UserMapper userMapper,
+                           WebViewMapper webViewMapper) {
         this.userApiService = userApiService;
         this.projectQueryService = projectQueryService;
         this.permissionService = permissionService;
         this.permissionMapper = permissionMapper;
         this.accessControlService = accessControlService;
+        this.userMapper = userMapper;
+        this.webViewMapper = webViewMapper;
     }
 
     @GetMapping("/permissions")
@@ -46,12 +54,20 @@ public class AdminController {
         accessControlService.checkPermissionAdmin();
         model.addAttribute("pageTitle", "Permission Management");
         model.addAttribute("activeMenu", "admin");
-        model.addAttribute("users", userApiService.findAllActive());
-        model.addAttribute("projects", projectQueryService.findAll());
-        model.addAttribute("environments", projectQueryService.findAllEnvironments());
+        model.addAttribute("users", userApiService.findAllActive().stream()
+                .map(userMapper::toResponse)
+                .map(webViewMapper::toUserView)
+                .toList());
+        model.addAttribute("projects", projectQueryService.findAll().stream().map(webViewMapper::toProjectView).toList());
+        model.addAttribute("environments", projectQueryService.findAllEnvironments().stream()
+                .map(webViewMapper::toDbEnvironmentView)
+                .toList());
         model.addAttribute("selectedUserId", userId);
         model.addAttribute("selectedPermissions", userId != null
-                ? permissionService.findByUser(userId).stream().map(permissionMapper::toResponse).toList()
+                ? permissionService.findByUser(userId).stream()
+                .map(permissionMapper::toResponse)
+                .map(webViewMapper::toPermissionView)
+                .toList()
                 : java.util.List.of());
         model.addAttribute("permissionLevels", PermissionLevel.values());
         if (!model.containsAttribute("permissionForm")) {

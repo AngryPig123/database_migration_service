@@ -72,7 +72,39 @@ public class ExecutionHistory extends BaseEntity {
         return executionStatus;
     }
 
+    public ExecutionType getExecutionType() {
+        return executionType;
+    }
+
+    public String getFlywayVersion() {
+        return flywayVersion;
+    }
+
+    public String getFlywayDescription() {
+        return flywayDescription;
+    }
+
+    public String getExecutedBy() {
+        return executedBy;
+    }
+
     public Instant getExecutedAt() {
         return executedAt;
+    }
+
+    public boolean isSuccess() {
+        return success;
+    }
+
+    public String getErrorCode() {
+        return errorCode;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public boolean isDriftDetected() {
+        return driftDetected;
     }
 }

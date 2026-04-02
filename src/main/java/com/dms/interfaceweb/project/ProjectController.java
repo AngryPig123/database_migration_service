@@ -12,6 +12,8 @@ import com.dms.domain.project.entity.ProjectEnvironment;
 import com.dms.domain.project.service.DbEnvironmentService;
 import com.dms.domain.project.service.ProjectApiService;
 import com.dms.domain.project.service.ProjectQueryService;
+import com.dms.interfaceweb.mapper.WebViewMapper;
+import com.dms.interfaceweb.viewmodel.ProjectView;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.stereotype.Controller;
@@ -34,26 +36,29 @@ public class ProjectController {
     private final ProjectApiService projectApiService;
     private final DbEnvironmentService dbEnvironmentService;
     private final AccessControlService accessControlService;
+    private final WebViewMapper webViewMapper;
 
     public ProjectController(ProjectQueryService projectQueryService,
                              ProjectApiService projectApiService,
                              DbEnvironmentService dbEnvironmentService,
-                             AccessControlService accessControlService) {
+                             AccessControlService accessControlService,
+                             WebViewMapper webViewMapper) {
         this.projectQueryService = projectQueryService;
         this.projectApiService = projectApiService;
         this.dbEnvironmentService = dbEnvironmentService;
         this.accessControlService = accessControlService;
+        this.webViewMapper = webViewMapper;
     }
 
     @GetMapping
     public String list(@RequestParam(required = false) Long editProjectId, Model model) {
-        List<Project> projects = accessibleProjects();
+        List<ProjectView> projects = accessibleProjects().stream().map(webViewMapper::toProjectView).toList();
         model.addAttribute("pageTitle", "Project Management");
         model.addAttribute("activeMenu", "projects");
         model.addAttribute("projects", projects);
         model.addAttribute("canCreateProject", accessControlService.isAdmin());
         model.addAttribute("writableProjectIds", projects.stream()
-                .map(Project::getId)
+                .map(ProjectView::id)
                 .filter(accessControlService::hasProjectWriteAccess)
                 .toList());
         model.addAttribute("editingProjectId", editProjectId);
@@ -72,11 +77,11 @@ public class ProjectController {
         if (bindingResult.hasErrors()) {
             model.addAttribute("pageTitle", "Project Management");
             model.addAttribute("activeMenu", "projects");
-            List<Project> projects = accessibleProjects();
+            List<ProjectView> projects = accessibleProjects().stream().map(webViewMapper::toProjectView).toList();
             model.addAttribute("projects", projects);
             model.addAttribute("canCreateProject", accessControlService.isAdmin());
             model.addAttribute("writableProjectIds", projects.stream()
-                    .map(Project::getId)
+                    .map(ProjectView::id)
                     .filter(accessControlService::hasProjectWriteAccess)
                     .toList());
             model.addAttribute("editingProjectId", form.getProjectId());
@@ -113,8 +118,8 @@ public class ProjectController {
 
         model.addAttribute("pageTitle", "DB Environment Management");
         model.addAttribute("activeMenu", "projects");
-        model.addAttribute("project", project);
-        model.addAttribute("environments", environments);
+        model.addAttribute("project", webViewMapper.toProjectView(project));
+        model.addAttribute("environments", environments.stream().map(webViewMapper::toDbEnvironmentView).toList());
         model.addAttribute("canManageEnvironment", accessControlService.hasProjectWriteAccess(projectId));
         model.addAttribute("editingEnvironmentId", editEnvironmentId);
 
@@ -191,8 +196,10 @@ public class ProjectController {
     private void populateProjectDetail(Model model, Long projectId, Long editEnvironmentId, DbEnvironmentForm form) {
         model.addAttribute("pageTitle", "DB Environment Management");
         model.addAttribute("activeMenu", "projects");
-        model.addAttribute("project", projectQueryService.findProject(projectId));
-        model.addAttribute("environments", projectQueryService.findEnvironments(projectId));
+        model.addAttribute("project", webViewMapper.toProjectView(projectQueryService.findProject(projectId)));
+        model.addAttribute("environments", projectQueryService.findEnvironments(projectId).stream()
+                .map(webViewMapper::toDbEnvironmentView)
+                .toList());
         model.addAttribute("canManageEnvironment", accessControlService.hasProjectWriteAccess(projectId));
         model.addAttribute("editingEnvironmentId", editEnvironmentId);
         model.addAttribute("environmentForm", form);

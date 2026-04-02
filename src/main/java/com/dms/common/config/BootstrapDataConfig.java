@@ -15,6 +15,7 @@ public class BootstrapDataConfig {
     public CommandLineRunner bootstrapUsers(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         return args -> {
             bootstrapUser(userRepository, passwordEncoder, "admin", "admin1234", "관리자", "admin@example.com");
+            bootstrapUser(userRepository, passwordEncoder, "admin1", "admin1234", "관리자1", "admin1@example.com");
             bootstrapUser(userRepository, passwordEncoder, "developer", "dev1234", "개발자", "developer@example.com");
             bootstrapUser(userRepository, passwordEncoder, "guest", "guest1234", "게스트", "guest@example.com");
         };
